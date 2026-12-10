@@ -1,0 +1,954 @@
+# Held-out ground truth. Written from code under platform/ only; not read while the harness is built.
+
+# ---------------------------------------------------------------- surface (12)
+
+- id: ho-surface-01
+  category: surface
+  component: interface
+  question: What does interface expose to its callers, and over which channels does it hand work to the other subsystems?
+  probes:
+    - {tool: component, arg: interface}
+  expect:
+    - fact: tasks for other subsystems are produced to the topic configured by kafka.topic.producer.task-manager
+      all: [KafkaProducerService.java, "kafka.topic.producer.task-manager"]
+    - fact: task results are read back with a Kafka Streams listener on kafka.topic.consumer.task-manager
+      all: [KafkaStreamService.java, "kafka.topic.consumer.task-manager"]
+    - fact: starting a workflow is a direct gRPC call to workflow-ops
+      all: [WorkflowServiceImpl.java, triggerWorkflowRun]
+    - fact: the GraphQL mutations are declared in the schema file
+      all: [mutation.graphqls, pauseOrResumeApp]
+  evidence:
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/kafka/service/KafkaProducerService.java:14
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/kafka/service/KafkaStreamService.java:35
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/grpc/impl/WorkflowServiceImpl.java:115
+    - platform/subsystems/interface/src/main/resources/graphql/mutation.graphqls:12
+
+- id: ho-surface-02
+  category: surface
+  component: workflow-manager
+  question: Which RPCs does workflow-manager serve, how does it receive tasks, and which other services does it call?
+  probes:
+    - {tool: component, arg: workflow-manager}
+  expect:
+    - fact: serves completeWorkflow and updateWorkflowSuspended over gRPC
+      all: [workflow_manager.proto, completeWorkflow, updateWorkflowSuspended]
+    - fact: tasks arrive by polling a virtual queue in a loop
+      all: [WorkflowManagerTaskHandler.java, pollForTask]
+    - fact: calls workflow-ops to enable a deployment
+      all: [EnableDeploymentService.java, enableDeployment]
+    - fact: publishes platform events to the event store over gRPC
+      all: [PlatformEventUtil.java, sendEvent]
+  evidence:
+    - platform/subsystems/workflow-manager/src/main/proto/workflow_manager.proto:34
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:89
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/service/deployment/EnableDeploymentService.java:166
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/utility/PlatformEventUtil.java:66
+
+- id: ho-surface-03
+  category: surface
+  component: monitoring-service
+  question: What are the inbound and outbound surfaces of monitoring-service?
+  probes:
+    - {tool: component, arg: monitoring-service}
+  expect:
+    - fact: serves one RPC, reInitiateUpdateWfStatusJob
+      all: [MonitoringServiceImpl.java, reInitiateUpdateWfStatusJob]
+    - fact: polls the task queue named monitoring_service_vq
+      all: [MonitoringServiceImpl.java, monitoring_service_vq]
+      near_line: 333
+    - fact: calls workflow-manager completeWorkflow
+      all: [MonitoringClientImpl.java, completeWorkflow]
+    - fact: answers a task by producing a response to the task manager command topic
+      all: [TaskAction.java, completeAction]
+  evidence:
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/service/MonitoringServiceImpl.java:520
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/service/MonitoringServiceImpl.java:333
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/client/MonitoringClientImpl.java:166
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/actions/TaskAction.java:41
+
+- id: ho-surface-04
+  category: surface
+  component: workflow-ops
+  question: Through which entry points does work reach workflow-ops?
+  probes:
+    - {tool: component, arg: workflow-ops}
+  expect:
+    - fact: registers three gRPC services including PipelineOps and ToggleTrigger
+      all: [server.py, add_PipelineOpsServicer_to_server, add_ToggleTriggerServicer_to_server]
+    - fact: polls the task manager on the queue named by TASK_VIRTUAL_QUEUE
+      all: [polling_service.py, TASK_VIRTUAL_QUEUE]
+    - fact: a Kafka consumer reads the topics listed in CONSUMER_SERVICE_INBOUND_TOPICS
+      all: [server.py, CONSUMER_SERVICE_INBOUND_TOPICS]
+    - fact: sends platform events to the host in EVENT_STORE_SERVICE
+      all: [platform_event_client.py, EVENT_STORE_SERVICE]
+  evidence:
+    - platform/subsystems/workflow-ops/src/server.py:92
+    - platform/subsystems/workflow-ops/src/polling_service.py:78
+    - platform/subsystems/workflow-ops/src/server.py:40
+    - platform/subsystems/workflow-ops/src/libs/platform_event_client.py:273
+
+- id: ho-surface-05
+  category: surface
+  component: dynamic-scaling
+  question: Which Kafka topics does dynamic-scaling listen to, what does it produce, and which service does it call?
+  probes:
+    - {tool: component, arg: dynamic-scaling}
+  expect:
+    - fact: a batch listener consumes task-manager completions
+      all: [TaskManagerBatchConsumer.java, "task-manager.kafka.consumer.topic"]
+    - fact: a listener consumes AKST metrics
+      all: [MetricsConsumer.java, topicTaskMetrics]
+    - fact: tasks are produced to the task-manager inbound topic
+      all: [KafkaProducerService.java, "task-manager.kafka.producer.topic"]
+    - fact: pending scaling requests are polled from deployment-mgmt over gRPC
+      all: [DssGrpcClient.java, pollDynamicScalingRequests]
+  evidence:
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/consumer/TaskManagerBatchConsumer.java:38
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/consumer/MetricsConsumer.java:85
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/kafka/service/KafkaProducerService.java:15
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/grpc/DssGrpcClient.java:283
+
+- id: ho-surface-06
+  category: surface
+  component: cds
+  question: What does the credential distribution service consume, serve and write?
+  probes:
+    - {tool: component, arg: cds}
+  expect:
+    - fact: serves an admin RPC to evict shared group members
+      all: [GrpcCredentialDistributionAdminService.java, evictSharedGroupMembers]
+    - fact: consumes the task workload topic
+      all: [TaskEventPayloadKafkaAdapter.java, "task-manager.kafka.consumer.topic"]
+    - fact: writes max replicas through deployment-mgmt updateFbWorkerPodDetails
+      all: [DeploymentManagementGrpcAdapter.java, updateFbWorkerPodDetails]
+    - fact: records each plan through deployment-mgmt
+      all: [DeploymentManagementGrpcAdapter.java, savePlanExecution]
+  evidence:
+    - platform/subsystems/credential-distribution-service/src/main/java/e5/platform/ss/credentialdistribution/infrastructure/adapters/in/grpc/GrpcCredentialDistributionAdminService.java:28
+    - platform/subsystems/credential-distribution-service/src/main/java/e5/platform/ss/credentialdistribution/infrastructure/adapters/in/stream/TaskEventPayloadKafkaAdapter.java:41
+    - platform/subsystems/credential-distribution-service/src/main/java/e5/platform/ss/credentialdistribution/infrastructure/adapters/out/grpc/DeploymentManagementGrpcAdapter.java:101
+    - platform/subsystems/credential-distribution-service/src/main/java/e5/platform/ss/credentialdistribution/infrastructure/adapters/out/grpc/DeploymentManagementGrpcAdapter.java:120
+
+- id: ho-surface-07
+  category: surface
+  component: webhook-service
+  question: How do requests enter webhook-service and where does it send things?
+  probes:
+    - {tool: component, arg: webhook-service}
+  expect:
+    - fact: requests enter through one Kafka listener
+      all: [WebhookKafkaConsumer.java, "kafka.topics.webhook-requests"]
+    - fact: delivery to the customer is an HTTP call
+      all: [WebhookHttpClient.java, DeliveryResult]
+    - fact: exhausted requests are published to a dead-letter topic
+      all: [DeadLetterEventPublisher.java, "kafka.topics.webhook-requests-dlq"]
+    - fact: it owns the queue and dead-letter tables
+      all: [V1__init.sql, webhook_queue, webhook_dead_letters]
+  evidence:
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/inbound/consumer/WebhookKafkaConsumer.java:78
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/integration/webhookcall/WebhookHttpClient.java:76
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/integration/dlq/DeadLetterEventPublisher.java:29
+    - platform/reporting/webhook-service/src/main/resources/db/migration/V1__init.sql:71
+
+- id: ho-surface-08
+  category: surface
+  component: event-processor
+  question: What feeds event-processor and what does it emit or call?
+  probes:
+    - {tool: component, arg: event-processor}
+  expect:
+    - fact: consumes the event store output topic
+      all: [KafkaListenerService.java, "spring.kafka.consumer.topic.event-store"]
+    - fact: a second listener consumes reprocessing actions
+      all: [KafkaListenerService.java, "spring.kafka.consumer.topic.action-consumer"]
+    - fact: produces one record per subscribed webhook to the dispatch topic
+      all: [KafkaProducerService.java, "spring.kafka.producer.topic.event-dispatch"]
+    - fact: looks up subscribers in deployment-mgmt
+      all: [GrpcServiceImpl.java, findWebhooksByEventTypeAndDeploymentVersionId]
+  evidence:
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/KafkaListenerService.java:39
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/KafkaListenerService.java:62
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/KafkaProducerService.java:21
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/impl/GrpcServiceImpl.java:34
+
+- id: ho-surface-09
+  category: surface
+  component: audit-service
+  question: What are the inputs and outputs of audit-service?
+  probes:
+    - {tool: component, arg: audit-service}
+  expect:
+    - fact: consumes the shared audit events topic
+      all: [CloudEventsAuditConsumer.java, "kafka.topics.audit-events"]
+    - fact: failed records go to a dead-letter topic
+      all: [AuditEventDeadLetterRecoverer.java, "kafka.topics.audit-events-dlq"]
+    - fact: a scheduled job uploads partitions to S3 with object lock
+      all: [ArchiveService.java, uploadWithObjectLock]
+  evidence:
+    - platform/reporting/audit-service/src/main/java/com/healthcare/audit/consumer/CloudEventsAuditConsumer.java:91
+    - platform/reporting/audit-service/src/main/java/com/healthcare/audit/consumer/AuditEventDeadLetterRecoverer.java:39
+    - platform/reporting/audit-service/src/main/java/com/healthcare/audit/service/ArchiveService.java:139
+
+- id: ho-surface-10
+  category: surface
+  component: task-manager
+  question: What does the standalone task manager serve to workers, and what does it call or publish?
+  probes:
+    - {tool: component, arg: task-manager}
+  expect:
+    - fact: serves getTask and isTaskAvailable
+      all: [TaskServiceGrpcImpl.java, getTask, isTaskAvailable]
+    - fact: resolves the route of a queue by calling deployment-mgmt
+      all: [DmsGrpcTaskRouteAdapter.java, getTaskRoute]
+    - fact: forwards a task event to the resolved Kafka topic
+      all: [TaskEventForwarder.java, forwardToTopic]
+    - fact: emits a metric per task
+      all: [MetricEventEmitter.java, emitMetric]
+  evidence:
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/TaskServiceGrpcImpl.java:21
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/routing/adapter/DmsGrpcTaskRouteAdapter.java:39
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/routing/TaskEventForwarder.java:29
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/metrics/MetricEventEmitter.java:14
+
+- id: ho-surface-11
+  category: surface
+  component: fb-worker
+  question: Which external systems does an fb-worker pod talk to through the worker core library?
+  probes:
+    - {tool: component, arg: fb-worker}
+  expect:
+    - fact: fetches login credentials from the resource negotiator URL
+      all: [CCSServices.py, CCS_RESOURCE_NEGOTIATOR_URI]
+    - fact: fetches the asset from the E5 API endpoint
+      all: [CCSServices.py, CCS_E5_API_ENDPOINT]
+    - fact: takes tasks through the Python task SDK handlers
+      all: [FBCore.py, AKSTTaskHandler, KafkaTaskHandler]
+    - fact: patches its own pod annotation through the Kubernetes API
+      all: [pod_eviction_manager.py, KARPENTER_DO_NOT_DISRUPT_ANNOTATION]
+  evidence:
+    - platform/app-development/app-library/rf-fb-worker-core/e5_rf_fb_worker_core/integrations/ccs/CCSServices.py:19
+    - platform/app-development/app-library/rf-fb-worker-core/e5_rf_fb_worker_core/integrations/ccs/CCSServices.py:90
+    - platform/app-development/app-library/rf-fb-worker-core/e5_rf_fb_worker_core/FBCore.py:15
+    - platform/app-development/app-library/rf-fb-worker-core/e5_rf_fb_worker_core/utils/pod_eviction_manager.py:9
+
+- id: ho-surface-12
+  category: surface
+  component: wf-engine
+  question: Which inbound action types does the engine role accept, and what does it do with each?
+  probes:
+    - {tool: component, arg: wf-engine}
+  expect:
+    - fact: a launch action starts a new workflow
+      all: [InBoundActionHandler.java, LAUNCH_WORKFLOW_ACTION, launchNewWorkflow]
+    - fact: a pause or resume action toggles the app
+      all: [InBoundActionHandler.java, PAUSE_RESUME_APP_ACTION, toggleApp]
+    - fact: terminate and soft terminate actions are both accepted
+      all: [InBoundActionHandler.java, SOFT_TERMINATE_WORKFLOW_ACTION]
+    - fact: the role is chosen by a switch on the worker mode value
+      all: [E5WorkflowEngine.java, WF_ENGINE]
+  evidence:
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/worker/InBoundActionHandler.java:37
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/worker/InBoundActionHandler.java:46
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/worker/InBoundActionHandler.java:49
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/E5WorkflowEngine.java:349
+
+# ---------------------------------------------------------------- chain (14)
+
+- id: ho-chain-01
+  category: chain
+  component: workflow-manager
+  question: An operator pauses an app with the pauseOrResumeApp mutation. How does that request reach the running workflows, and where is it recorded?
+  probes:
+    - {tool: component, arg: workflow-manager}
+    - {tool: trace, arg: pauseOrResumeApp}
+    - {tool: search, arg: pause or resume an app}
+  expect:
+    - fact: interface builds a task for the workflow manager with this task name
+      all: [TaskManagerHelperImpl.java, PAUSE_RESUME_APP]
+    - fact: the workflow manager task loop hands it to performPauseOrResumeApp
+      all: [WorkflowManagerTaskHandler.java, performPauseOrResumeApp]
+    - fact: the request is stored by deployment-mgmt in the workflow manager state table
+      all: [SaveWorkflowManagerRunStatusUseCase.java, WorkflowManagerStateEntity]
+    - fact: the workflow library handles the Kafka event by toggling the app
+      all: [InBoundActionHandler.java, toggleApp]
+  evidence:
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/service/impl/TaskManagerHelperImpl.java:128
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:102
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:1452
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/domain/usecase/SaveWorkflowManagerRunStatusUseCase.java:76
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/worker/InBoundActionHandler.java:46
+
+- id: ho-chain-02
+  category: chain
+  component: workflow-manager
+  question: What happens end to end when the terminateWorkflow mutation is called for a run that is already executing?
+  probes:
+    - {tool: trace, arg: terminateWorkflow}
+    - {tool: component, arg: workflow-manager}
+    - {tool: search, arg: terminate a running workflow}
+  expect:
+    - fact: interface registers the task and sends it to the task manager
+      all: [TaskManagerHelperImpl.java, terminateWorkflow, sendTaskToTaskManager]
+    - fact: the workflow manager handles both hard and soft terminate in one method
+      all: [WorkflowManagerTaskHandler.java, performTerminateWorkflow, SOFT_TERMINATE_WORKFLOW]
+    - fact: the Kafka event type sent to the workflow is the terminate action
+      all: [WorkflowManagerTaskHandler.java, TERMINATE_WORKFLOW_ACTION]
+    - fact: the workflow library signals each listed Temporal workflow
+      all: [E5TemporalClient.java, terminateWorkflow, WorkflowSignalEvent]
+  evidence:
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/service/impl/TaskManagerHelperImpl.java:373
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/service/impl/TaskManagerHelperImpl.java:390
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:1504
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:1514
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/util/E5TemporalClient.java:263
+
+- id: ho-chain-03
+  category: chain
+  component: workflow-manager
+  question: How does a releaseCredential request from the UI end up at the worker pod that holds the credential, and how does the pod report back?
+  probes:
+    - {tool: trace, arg: releaseCredential}
+    - {tool: component, arg: workflow-manager}
+    - {tool: search, arg: release a credential held by a worker pod}
+  expect:
+    - fact: interface creates and sends a task with this name
+      all: [CredentialReleaseTaskService.java, createAndSendReleaseCredentialTask, CredentialRelease]
+    - fact: the workflow manager routes that task name to its release handler
+      all: [WorkflowManagerTaskHandler.java, processReleaseCredentialTask]
+    - fact: the handler re-sends a task to the task manager inbound topic, addressed to the pod's queue
+      all: [ReleaseCredentialTaskHandler.java, getTaskManagerInboundEndPoint]
+    - fact: the worker core answers a platform queue task with a completion event
+      all: [FBCore.py, send_platform_task_completion_event]
+  evidence:
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/service/task/CredentialReleaseTaskService.java:67
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:119
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/service/releasecredential/ReleaseCredentialTaskHandler.java:456
+    - platform/app-development/app-library/rf-fb-worker-core/e5_rf_fb_worker_core/FBCore.py:677
+
+- id: ho-chain-04
+  category: chain
+  component: monitoring-service
+  question: When performDeploymentHealthCheck is called, which service runs the check, what does it probe, and what happens when consumers are lagging?
+  probes:
+    - {tool: trace, arg: performDeploymentHealthCheck}
+    - {tool: component, arg: monitoring-service}
+    - {tool: search, arg: deployment health check}
+  expect:
+    - fact: interface sends a health task to the task manager
+      all: [TaskManagerHelperImpl.java, performHealthCheck]
+    - fact: monitoring-service picks the task up in its polling loop
+      all: [MonitoringServiceImpl.java, pollForTask, HEALTH]
+    - fact: each probe is dispatched by component type
+      all: [HealthAction.java, handleHealthTask, probeKafkaLag]
+    - fact: with lagging consumers it delegates a restart task that workflow-ops handles
+      all: [polling_service.py, RESTART_WORKFLOW_COMPONENTS, restart_workflow_component]
+  evidence:
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/service/impl/TaskManagerHelperImpl.java:98
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/service/MonitoringServiceImpl.java:332
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/actions/HealthAction.java:22
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/service/MonitoringServiceImpl.java:400
+    - platform/subsystems/workflow-ops/src/polling_service.py:99
+
+- id: ho-chain-05
+  category: chain
+  component: webhook-service
+  question: How does a client notification raised by the business workflow API get delivered to the customer's endpoint? Give the Kafka configuration on both sides.
+  probes:
+    - {tool: component, arg: webhook-service}
+    - {tool: component, arg: workflow-api}
+    - {tool: search, arg: client notification webhook delivery}
+  expect:
+    - fact: workflow-api publishes a CloudEvent with its webhook producer
+      all: [WebhookRequestProducer.java, cloudEventsKafkaTemplate]
+    - fact: the producer topic comes from the webhook-service properties class
+      all: [WebhookServiceConfig.java, WEBHOOK_SERVICE_TOPIC]
+    - fact: webhook-service listens on its requests topic key
+      all: [WebhookKafkaConsumer.java, "kafka.topics.webhook-requests"]
+    - fact: the request is persisted to the queue by the ingestion service
+      all: [WebhookIngestionService.java, webhookQueueRepository]
+  evidence:
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/integration/notification/WebhookRequestProducer.java:115
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/integration/notification/WebhookServiceConfig.java:16
+    - platform/subsystems/workflow-api/src/main/resources/application.yml:137
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/inbound/consumer/WebhookKafkaConsumer.java:78
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/service/core/WebhookIngestionService.java:203
+
+- id: ho-chain-06
+  category: chain
+  component: dynamic-scaling
+  question: How does the workload waiting in a namespace's queue become a recorded scaling request?
+  probes:
+    - {tool: component, arg: dynamic-scaling}
+    - {tool: component, arg: task-reader}
+    - {tool: search, arg: scaling request from queued tasks}
+  expect:
+    - fact: task-reader peeks the queue over gRPC
+      all: [TaskReaderService.java, peekTask]
+    - fact: task-reader publishes the workload to the topic held in its Kafka config
+      all: [TaskAction.java, getDssTopic]
+    - fact: dynamic-scaling consumes it with the scaling estimator listener
+      all: [ScalingEstimatorConsumer.java, "scalingEstimatorConsumerConfig.topic"]
+    - fact: the request is saved by deployment-mgmt
+      all: [CreateDssTaskUseCase.java, DynamicScalingRequestEntity]
+  evidence:
+    - platform/communication/task-reader/src/main/java/com/e5/taskreader/service/TaskReaderService.java:152
+    - platform/communication/task-reader/src/main/java/com/e5/taskreader/service/TaskAction.java:20
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/consumer/ScalingEstimatorConsumer.java:67
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/service/ScalingEstimatorService.java:203
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/domain/usecase/CreateDssTaskUseCase.java:40
+
+- id: ho-chain-07
+  category: chain
+  component: dynamic-scaling
+  question: Once the scale engine decides to remove worker pods, which services carry that decision to Kubernetes?
+  probes:
+    - {tool: component, arg: dynamic-scaling}
+    - {tool: flow, arg: DISABLE_DEPLOYMENT}
+    - {tool: search, arg: scale down worker pods decision}
+  expect:
+    - fact: the scale engine sends a task to the task manager
+      all: [ScaleEngineProcessor.java, sendTaskToTaskManager, DISABLE_DEPLOYMENT]
+    - fact: the workflow manager task loop handles the disable task
+      all: [WorkflowManagerTaskHandler.java, processDssDisableDeploymentTask]
+    - fact: the workflow manager calls the workflow-ops RPC
+      all: [DisableDeploymentService.java, disableDeployment]
+    - fact: workflow-ops scales the deployment to zero
+      all: [scale_deployment.py, disable_deployment]
+  evidence:
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/service/ScaleEngineProcessor.java:370
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:125
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/service/deployment/DisableDeploymentService.java:148
+    - platform/subsystems/workflow-ops/src/services/rpc/deployment_service.py:293
+    - platform/subsystems/workflow-ops/src/services/scale_deployment.py:130
+
+- id: ho-chain-08
+  category: chain
+  component: event-store
+  question: A subsystem reports a platform event over gRPC. Which hops does it pass before a record per subscriber is produced? Give the topic configuration keys.
+  probes:
+    - {tool: contract, arg: sendEvent}
+    - {tool: component, arg: event-store}
+    - {tool: component, arg: event-processor}
+  expect:
+    - fact: the workflow manager is one caller of the RPC
+      all: [PlatformEventUtil.java, sendEvent]
+    - fact: event-store implements the RPC
+      all: [PlatformEventStoreImpl.java, sendEvent]
+    - fact: event-store produces to its outbound topic key
+      all: [KafkaProducerService.java, "kafka.producer.event-topic"]
+    - fact: event-processor listens on its event store topic key
+      all: [KafkaListenerService.java, "spring.kafka.consumer.topic.event-store"]
+  evidence:
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/utility/PlatformEventUtil.java:66
+    - platform/reporting/event-store/src/main/java/e5/platform/ss/event/store/service/impl/PlatformEventStoreImpl.java:44
+    - platform/reporting/event-store/src/main/java/e5/platform/ss/event/store/kafka/service/KafkaProducerService.java:18
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/KafkaListenerService.java:39
+
+- id: ho-chain-09
+  category: chain
+  component: audit-service
+  question: How does an audit record written by the webhook delivery service end up in the compliance store? Name the topic configuration on each side and the table.
+  probes:
+    - {tool: component, arg: audit-service}
+    - {tool: component, arg: webhook-service}
+    - {tool: search, arg: audit events topic}
+  expect:
+    - fact: webhook-service publishes with its audit producer, topic taken from the audit properties
+      all: [AuditKafkaProducer.java, auditTopic]
+    - fact: the sender's topic property is bound from AUDIT_TOPIC
+      all: [AuditConfig.java, AUDIT_TOPIC]
+    - fact: audit-service listens on its audit events topic key
+      all: [CloudEventsAuditConsumer.java, "kafka.topics.audit-events"]
+    - fact: the record is stored in the events table of the audit schema
+      all: [AuditEventEntity.java, EventProcessingServiceImpl.java]
+  evidence:
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/integration/audit/AuditKafkaProducer.java:69
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/integration/audit/AuditConfig.java:17
+    - platform/reporting/webhook-service/src/main/resources/application.yml:181
+    - platform/reporting/audit-service/src/main/java/com/healthcare/audit/consumer/CloudEventsAuditConsumer.java:91
+    - platform/reporting/audit-service/src/main/java/com/healthcare/audit/service/impl/EventProcessingServiceImpl.java:80
+    - platform/reporting/audit-service/src/main/java/com/healthcare/audit/domain/entity/AuditEventEntity.java:18
+
+- id: ho-chain-10
+  category: chain
+  component: task-manager
+  question: Where does the global task router get the destination for a queue name, from the lookup call down to the table?
+  probes:
+    - {tool: component, arg: task-manager}
+    - {tool: contract, arg: GetTaskRoute}
+    - {tool: search, arg: task route lookup}
+  expect:
+    - fact: the router's adapter calls the RPC on deployment-mgmt
+      all: [DmsGrpcTaskRouteAdapter.java, findActiveRoute, getTaskRoute]
+    - fact: deployment-mgmt serves it with a use case
+      all: [DeploymentManagementServiceImpl.java, GetTaskRouteUseCase]
+    - fact: the routes live in the task_route table
+      all: [TaskRouteEntity.java, task_route]
+  evidence:
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/routing/adapter/DmsGrpcTaskRouteAdapter.java:39
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/grpc/service/DeploymentManagementServiceImpl.java:786
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/data/entity/TaskRouteEntity.java:21
+
+- id: ho-chain-11
+  category: chain
+  component: akst
+  question: When a worker asks the in-namespace queue for its next task, which library produces the dequeue query?
+  probes:
+    - {tool: component, arg: akst}
+    - {tool: trace, arg: "TaskServiceGrpcImpl#getTask"}
+    - {tool: component, arg: state-service}
+  expect:
+    - fact: the RPC implementation delegates to the queue service
+      all: [TaskServiceGrpcImpl.java, "AkstService.getTask"]
+    - fact: the queue service calls the state library's task processor
+      all: [AkstService.java, "TaskProcessor.create"]
+    - fact: the state library builds the query in buildQuery
+      all: [TaskProcessor.java, buildQuery]
+  evidence:
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/TaskServiceGrpcImpl.java:214
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/AkstService.java:376
+    - platform/communication/state-service/src/main/java/e5/stateservice/service/TaskProcessor.java:102
+
+- id: ho-chain-12
+  category: chain
+  component: task-sdk-python
+  question: How does the Python worker core obtain a task from the queue - which SDK classes are between it and the gRPC call?
+  probes:
+    - {tool: component, arg: task-sdk-python}
+    - {tool: component, arg: rf-fb-worker-core}
+    - {tool: search, arg: python worker fetch task from queue}
+  expect:
+    - fact: the worker core imports the SDK's queue handler
+      all: [FBCore.py, AKSTTaskHandler]
+    - fact: the handler loads a task through its client
+      all: [AKST_task_handler.py, load_task]
+    - fact: the client makes the getTask call on the stub
+      all: [Task_Client.py, getTask, _client_stub]
+  evidence:
+    - platform/app-development/app-library/rf-fb-worker-core/e5_rf_fb_worker_core/FBCore.py:15
+    - platform/communication/task-sdk-python/e5_task_sdk_python/task_handlers/akst/AKST_task_handler.py:23
+    - platform/communication/task-sdk-python/e5_task_sdk_python/integrations/akst/Task_Client.py:48
+
+- id: ho-chain-13
+  category: chain
+  component: workflow-api
+  question: A business caller submits a request to the workflow API. Which calls take it from there to the service that actually starts the run?
+  probes:
+    - {tool: component, arg: workflow-api}
+    - {tool: trace, arg: "SubmissionService#submitWorkflow"}
+    - {tool: search, arg: start a workflow from the business API}
+  expect:
+    - fact: workflow-api sends a GraphQL startWorkflow mutation
+      all: [PlatformGraphQLClient.java, startWorkflow]
+    - fact: interface resolves the mutation in its workflow controller
+      all: [WorkflowController.java, startWorkflow]
+    - fact: interface calls workflow-ops over gRPC
+      all: [WorkflowServiceImpl.java, triggerWorkflowRun]
+    - fact: workflow-ops implements the RPC
+      all: [deployment_service.py, TriggerWorkflowRun]
+  evidence:
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/integration/platform/PlatformGraphQLClient.java:47
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/service/core/SubmissionService.java:244
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/controller/WorkflowController.java:30
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/grpc/impl/WorkflowServiceImpl.java:115
+    - platform/subsystems/workflow-ops/src/services/rpc/deployment_service.py:72
+
+- id: ho-chain-14
+  category: chain
+  component: devops-pipeline
+  question: After a deployment pipeline finishes, how do the details of what was deployed get stored by the platform?
+  probes:
+    - {tool: component, arg: devops-pipeline}
+    - {tool: contract, arg: UpdatePipelineCompletion}
+    - {tool: search, arg: pipeline completion notification}
+  expect:
+    - fact: the pipeline client builds the completion request
+      all: [client.py, UpdatePipelineCompletionRequest, WORKFLOW_OPS_HOST]
+    - fact: workflow-ops serves the RPC and handles a deployment pipeline
+      all: [pipeline_webhook_service.py, UpdatePipelineCompletion, handlePostWorkflowDeployment]
+    - fact: on success workflow-ops saves the details through deployment-mgmt
+      all: [pipeline_webhook.py, save_deployment_details_in_db, SaveDeploymentDetails]
+    - fact: deployment-mgmt serves that RPC with a use case
+      all: [DeploymentManagementServiceImpl.java, SaveDeploymentDetailsUseCase]
+  evidence:
+    - platform/platform-delivery/devops-pipeline/libs/webhook/client.py:28
+    - platform/subsystems/workflow-ops/src/services/rpc/pipeline_webhook_service.py:17
+    - platform/subsystems/workflow-ops/src/helpers/pipeline_webhook.py:54
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/grpc/service/DeploymentManagementServiceImpl.java:56
+
+# ---------------------------------------------------------------- deploy (4)
+
+- id: ho-deploy-01
+  category: deploy
+  component: workflow-ops
+  question: How is workflow-ops built into an image and started, and which settings decide whether it polls for tasks?
+  probes:
+    - {tool: component, arg: workflow-ops}
+    - {tool: search, arg: workflow-ops image and startup}
+  expect:
+    - fact: protobuf stubs are compiled while the image is built
+      all: [Dockerfile, "grpc_tools.protoc"]
+    - fact: the container command runs the server module
+      all: [Dockerfile, "src/server.py"]
+    - fact: task polling starts only when ENABLE_POLLING is set
+      all: [server.py, ENABLE_POLLING, poll_task_manager]
+    - fact: the image repository name in the deployment config
+      all: [dev-config.yaml, e5-platform-ss-workflow-ops]
+  evidence:
+    - platform/subsystems/workflow-ops/Dockerfile:42
+    - platform/subsystems/workflow-ops/Dockerfile:46
+    - platform/subsystems/workflow-ops/src/server.py:132
+    - platform/subsystems/workflow-ops/deployment-configs/dev-config.yaml:5
+
+- id: ho-deploy-02
+  category: deploy
+  component: task-reader
+  question: Under which conditions does a workflow namespace get a task-reader pod, and where is that decided?
+  probes:
+    - {tool: component, arg: task-reader}
+    - {tool: search, arg: when is task-reader deployed}
+  expect:
+    - fact: the generator adds it only inside the priority-enabled branch
+      all: [workflow_services.py, priority_enabled, TaskReader]
+    - fact: and only when the in-memory task store option is on
+      all: [workflow_services.py, inMemoryTaskStoreEnabled]
+      near_line: 118
+    - fact: its config carries the scaling topic
+      all: [task_reader.py, dssTopic]
+  evidence:
+    - platform/platform-delivery/devops-pipeline/libs/deployment-config-generator/services/helpers/workflow_services.py:104
+    - platform/platform-delivery/devops-pipeline/libs/deployment-config-generator/services/helpers/workflow_services.py:118
+    - platform/platform-delivery/devops-pipeline/libs/deployment-config-generator/services/helpers/workflow_services.py:124
+    - platform/platform-delivery/devops-pipeline/libs/deployment-config-generator/services/workflow/task_reader.py:21
+
+- id: ho-deploy-03
+  category: deploy
+  component: variant-scaffolding
+  question: What is in the workflow variant image, and what makes one image run as different roles?
+  probes:
+    - {tool: component, arg: variant-scaffolding}
+    - {tool: search, arg: variant image roles}
+  expect:
+    - fact: the image is a Java base with one jar
+      all: [Dockerfile, "amazoncorretto:17", app.jar]
+    - fact: the runner reads the role from an environment variable
+      all: [App.java, WORKER_MODE]
+    - fact: the library switches on that value
+      all: [E5WorkflowEngine.java, WF_AGGREGATOR, AKST_SERVICE]
+    - fact: the deployment config generator sets a second variable for aggregator pods
+      all: [aggregator.py, AGGREGATOR_NAME]
+  evidence:
+    - platform/workflow-development/workflow-library/variant-scaffolding/Dockerfile:1
+    - platform/workflow-development/workflow-library/variant-scaffolding/src/main/java/e5/runner/App.java:13
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/E5WorkflowEngine.java:402
+    - platform/platform-delivery/devops-pipeline/libs/deployment-config-generator/services/workflow/aggregator.py:86
+
+- id: ho-deploy-04
+  category: deploy
+  component: workflow-config
+  question: How are the configuration layers of a workflow combined into one config, and how are list entries merged?
+  probes:
+    - {tool: component, arg: workflow-config}
+    - {tool: search, arg: merge configuration layers}
+  expect:
+    - fact: one function loads and merges the layer directories in order
+      all: [merge_configs.py, load_and_merge_configs]
+    - fact: list entries are merged by a separate function
+      all: [merge_configs.py, merge_list_of_dicts]
+    - fact: the layer file names are fixed
+      all: [merge_configs.py, "tenant-common-config.yaml", "variant-common-config.yaml"]
+    - fact: the deployment config generator has its own copy of the merge
+      all: [config_details.py, load_and_merge_configs]
+  evidence:
+    - platform/platform-delivery/workflow-config/libs/scripts/merge_configs.py:44
+    - platform/platform-delivery/workflow-config/libs/scripts/merge_configs.py:25
+    - platform/platform-delivery/workflow-config/libs/scripts/merge_configs.py:53
+    - platform/platform-delivery/devops-pipeline/libs/deployment-config-generator/datasource/config_details.py:48
+
+# ---------------------------------------------------------------- locate (20)
+
+- id: ho-locate-01
+  category: locate
+  component: rf-fb-worker-core
+  question: A worker pod was evicted by the node autoscaler while it was still running a task.
+  probes:
+    - {tool: search, arg: a worker pod was evicted by the node autoscaler while it was still running a task}
+  expect:
+    - fact: the worker core library owns eviction protection
+      all: [rf-fb-worker-core]
+    - fact: the class that marks the pod as busy or idle
+      all: [PodEvictionManager]
+  evidence:
+    - platform/app-development/app-library/rf-fb-worker-core/e5_rf_fb_worker_core/utils/pod_eviction_manager.py:22
+
+- id: ho-locate-02
+  category: locate
+  component: webhook-service
+  question: A customer endpoint kept failing and now we have stopped sending notifications to it.
+  probes:
+    - {tool: search, arg: a customer endpoint kept failing and now we have stopped sending notifications to it}
+  expect:
+    - fact: the delivery service
+      all: [webhook-service]
+    - fact: the class that decides whether a host may be called
+      all: [CircuitBreakerService]
+  evidence:
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/service/circuitbreaker/CircuitBreakerService.java:68
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/service/core/WebhookQueuePoller.java:286
+
+- id: ho-locate-03
+  category: locate
+  component: workflow-manager
+  question: An operator paused an app and it never left the pausing state.
+  probes:
+    - {tool: search, arg: an operator paused an app and it never left the pausing state}
+  expect:
+    - fact: the subsystem that sets the pausing status and sends the signal
+      all: [workflow-manager]
+    - fact: the class that does it
+      all: [WorkflowManagerTaskHandler]
+  evidence:
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:1423
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/service/scheduler/Scheduler.java:189
+
+- id: ho-locate-04
+  category: locate
+  component: state-service
+  question: Workers are picking up low priority tasks before urgent ones.
+  probes:
+    - {tool: search, arg: workers are picking up low priority tasks before urgent ones}
+  expect:
+    - fact: the library that orders the dequeue
+      all: [state-service]
+    - fact: the class that builds the ordering
+      all: [TaskProcessor]
+  evidence:
+    - platform/communication/state-service/src/main/java/e5/stateservice/service/TaskProcessor.java:166
+
+- id: ho-locate-05
+  category: locate
+  component: monitoring-service
+  question: The deployment health check says healthy although consumers are far behind on their topics.
+  probes:
+    - {tool: search, arg: the deployment health check says healthy although consumers are far behind on their topics}
+  expect:
+    - fact: the subsystem that runs the check
+      all: [monitoring-service]
+    - fact: the class holding the lag probe
+      all: [HealthMonitor]
+  evidence:
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/service/monitors/HealthMonitor.java:161
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/service/MonitoringServiceImpl.java:394
+
+- id: ho-locate-06
+  category: locate
+  component: dynamic-scaling
+  question: Tasks are waiting in the queue but no extra worker pods are started.
+  probes:
+    - {tool: search, arg: tasks are waiting in the queue but no extra worker pods are started}
+  expect:
+    - fact: the autoscaling subsystem
+      all: [dynamic-scaling]
+    - fact: the class that turns workload into scaling requests
+      all: [ScalingEstimatorService]
+  evidence:
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/service/ScalingEstimatorService.java:50
+
+- id: ho-locate-07
+  category: locate
+  component: cds
+  question: More worker pods are running than there are logins in the shared pool.
+  probes:
+    - {tool: search, arg: more worker pods are running than there are logins in the shared pool}
+  expect:
+    - fact: the subsystem that sizes pods to the pool
+      all: [cds]
+    - fact: the class that decides the replica ceiling
+      all: [ReplicaAllocator]
+  evidence:
+    - platform/subsystems/credential-distribution-service/src/main/java/e5/platform/ss/credentialdistribution/application/service/ReplicaAllocator.java:12
+
+- id: ho-locate-08
+  category: locate
+  component: credential-monitor
+  question: A login stays locked after the worker pod that used it has gone away.
+  probes:
+    - {tool: search, arg: a login stays locked after the worker pod that used it has gone away}
+  expect:
+    - fact: the subsystem that releases credentials of removed pods
+      all: [credential-monitor]
+    - fact: the class that watches pod events
+      all: [KubernetesPodsMonitor]
+  evidence:
+    - platform/subsystems/credential-monitor/src/main/java/com/e5/service/monitors/KubernetesPodsMonitor.java:111
+
+- id: ho-locate-09
+  category: locate
+  component: audit-service
+  question: Old compliance records are not being moved to long-term storage.
+  probes:
+    - {tool: search, arg: old compliance records are not being moved to long-term storage}
+  expect:
+    - fact: the compliance log service
+      all: [audit-service]
+    - fact: the scheduled job
+      all: [ArchiveService]
+  evidence:
+    - platform/reporting/audit-service/src/main/java/com/healthcare/audit/service/ArchiveService.java:83
+
+- id: ho-locate-10
+  category: locate
+  component: workflow-api
+  question: A partner submits a request to start a workflow and gets a payload validation error.
+  probes:
+    - {tool: search, arg: a partner submits a request to start a workflow and gets a payload validation error}
+  expect:
+    - fact: the business-facing API
+      all: [workflow-api]
+    - fact: the class where the payload is validated before submission
+      all: [SubmissionService]
+  evidence:
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/service/core/SubmissionService.java:142
+
+- id: ho-locate-11
+  category: locate
+  component: wf-trigger
+  question: A scheduled run was skipped instead of starting late.
+  probes:
+    - {tool: search, arg: a scheduled run was skipped instead of starting late}
+  expect:
+    - fact: the role that fires the scheduled start
+      all: [wf-trigger]
+    - fact: the class that drops a start that waited too long
+      all: [InBoundActionHandler]
+  evidence:
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/trigger/WorkflowTrigger.java:41
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/worker/InBoundActionHandler.java:39
+
+- id: ho-locate-12
+  category: locate
+  component: task-manager
+  question: A task was delivered to another namespace's queue.
+  probes:
+    - {tool: search, arg: a task was delivered to another namespace's queue}
+  expect:
+    - fact: the global router
+      all: [task-manager]
+    - fact: the class that decides where an inbound task goes
+      all: [ResolveInboundRoutingUseCase]
+  evidence:
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/routing/usecase/ResolveInboundRoutingUseCase.java:35
+
+- id: ho-locate-13
+  category: locate
+  component: workflow-ops
+  question: After a failed deployment was rolled back, the workers stayed at zero replicas.
+  probes:
+    - {tool: search, arg: after a failed deployment was rolled back the workers stayed at zero replicas}
+  expect:
+    - fact: the infrastructure subsystem
+      all: [workflow-ops]
+    - fact: the class that scales workers back up on rollback
+      all: [DeploymentRollbackHandler]
+  evidence:
+    - platform/subsystems/workflow-ops/src/services/deployment_action/deployment_rollback.py:49
+    - platform/subsystems/workflow-ops/src/services/deployment_action/deployment_rollback.py:477
+
+- id: ho-locate-14
+  category: locate
+  component: ui-synthesizer
+  question: The generated text image does not match what the remote desktop session shows.
+  probes:
+    - {tool: search, arg: the generated text image does not match what the remote desktop session shows}
+  expect:
+    - fact: the rendering service
+      all: [ui-synthesizer]
+    - fact: the controller that generates the image
+      all: [UISynthesizerController]
+  evidence:
+    - platform/app-development/ui-synthesizer/E5.HCHB.UISynthesizer/E5.HCHB.UISyntheszier.API/E5.HCHB.UISyntheszier.API/Controllers/UISynthesizerController.cs:47
+
+- id: ho-locate-15
+  category: locate
+  component: devops-pipeline
+  question: A new environment variable has to reach every engine pod of a workflow.
+  probes:
+    - {tool: search, arg: a new environment variable has to reach every engine pod of a workflow}
+  expect:
+    - fact: the generator that writes each pod's environment
+      all: [devops-pipeline]
+    - fact: the layered configuration the values come from
+      all: [workflow-config]
+  evidence:
+    - platform/platform-delivery/devops-pipeline/libs/deployment-config-generator/services/workflow/engine.py:13
+    - platform/platform-delivery/workflow-config/libs/scripts/merge_configs.py:44
+
+- id: ho-locate-16
+  category: locate
+  component: event-processor
+  question: A service reports a platform event and the subscribers never get it.
+  probes:
+    - {tool: search, arg: a service reports a platform event and the subscribers never get it}
+  expect:
+    - fact: the first hop that accepts the event
+      all: [event-store]
+    - fact: the second hop that fans it out
+      all: [event-processor]
+  evidence:
+    - platform/reporting/event-store/src/main/java/e5/platform/ss/event/store/service/impl/PlatformEventStoreImpl.java:44
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/impl/EventProcessorServiceImpl.java:102
+
+- id: ho-locate-17
+  category: locate
+  component: wf-aggregator
+  question: The end-of-run report sent to the reporting hub is missing transactions.
+  probes:
+    - {tool: search, arg: the end-of-run report sent to the reporting hub is missing transactions}
+  expect:
+    - fact: the role that collects run output and reports it onward
+      all: [wf-aggregator]
+  evidence:
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/event/receiver/Aggregator.java:341
+
+- id: ho-locate-18
+  category: locate
+  component: workflow-ops
+  question: An operator exported workflow state and the export file never arrived.
+  probes:
+    - {tool: search, arg: an operator exported workflow state and the export file never arrived}
+  expect:
+    - fact: the subsystem that runs the export task
+      all: [workflow-ops]
+    - fact: the function that produces and uploads the file
+      all: [export_state_data]
+  evidence:
+    - platform/subsystems/workflow-ops/src/polling_service.py:102
+    - platform/subsystems/workflow-ops/src/services/state_management/export_service.py:37
+
+- id: ho-locate-19
+  category: locate
+  component: webhook-service
+  question: The same notification was delivered twice to a customer URL.
+  probes:
+    - {tool: search, arg: the same notification was delivered twice to a customer URL}
+  expect:
+    - fact: the delivery service
+      all: [webhook-service]
+    - fact: the class holding the duplicate check on intake
+      all: [WebhookIngestionService]
+  evidence:
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/service/core/WebhookIngestionService.java:192
+
+- id: ho-locate-20
+  category: locate
+  component: non-rpa-worker-core
+  question: A non-RPA app's function block response is rejected for not matching its schema.
+  probes:
+    - {tool: search, arg: a non-RPA app's function block response is rejected for not matching its schema}
+  expect:
+    - fact: the Java core for non-RPA workers
+      all: [non-rpa-worker-core]
+    - fact: the output validator
+      all: [FbOutputSchemaValidator]
+  evidence:
+    - platform/app-development/app-library/non-rpa-worker-core/src/main/java/e5/nonrpaworker/core/common/schema/FbOutputSchemaValidator.java:14

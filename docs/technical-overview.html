@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E5 Spec-Driven Harness: Technical Overview</title><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="w"><h1>Technical Overview</h1><p>What the harness does, how it builds the knowledge base, and how the pieces fit. The detail is in the <a style="color:#fff" href="technical-deep-dive.html">deep dive</a>.</p></div></header>
+<main>
+<nav class="toc"><a href="#shape">Shape</a><a href="#layers">Two layers of knowledge</a><a href="#build">How the knowledge is built</a><a href="#serve">How it is served</a><a href="#guard">How it is guarded</a><a href="#trust">Trust model</a><a href="#layout">Repo layout</a><a href="#limits">Limits</a></nav>
+
+<h2 id="shape">Shape of the system</h2>
+<pre><code>  user credentials (~/.e5/credentials.md)
+        |
+        v
+  /e5-sync  ->  bare mirrors  ->  checkouts under platform/   (code, read-only)
+  (e5 sync all)  ~/.e5/cache      |
+                                  +-> compile JVM repos -> bytecode facts
+                                  +-> declared extractors (proto, graphql, sql, events, ...)
+                                  +-> code facts, RPC graph, async graph, call graph
+                                  +-> build + library graph
+                                  v
+                          graph/*.jsonl   (generated facts, git-ignored)
+                                  |
+   knowledge/*.md (authored)  ----+----&gt;  kb_* tools (MCP, stdlib only)  ----&gt;  Claude Code
+   catalog/, registry.yaml                                                       + hooks, skills, gates
+</code></pre>
+<p>The design rule is that <b>nothing is inferred</b>. Authored pages state reasons a program cannot know. Generated facts state what the code literally contains, each with repo, file, line and the extractor that found it. The tools return either a document or a fact, or say that nothing is recorded.</p>
+
+<h2 id="layers">Two layers of knowledge</h2>
+<table>
+<tr><th>Layer</th><th>Source</th><th>Committed?</th><th>Holds</th></tr>
+<tr><td>Authored</td><td><code>knowledge/</code>, <code>catalog/</code>, <code>registry.yaml</code>, <code>rules/</code></td><td>Yes</td><td>Business context, rules, per-component pages, flows, contracts, runbooks, known issues. Each page cites <code>file:line</code> for its claims.</td></tr>
+<tr><td>Generated</td><td><code>graph/*.jsonl</code> from the extractors</td><td>No, rebuilt by <code>/e5-sync</code></td><td>Contracts, routes, call edges, dependency versions, entry points.</td></tr>
+</table>
+
+<h2 id="build">How the knowledge is built</h2>
+<p><code>./e5 sync all</code> (what <code>/e5-sync</code> runs) executes these steps in order:</p>
+<table>
+<tr><th>#</th><th>Step</th><th>Output</th></tr>
+<tr><td>1</td><td>Fetch bare mirrors of every repo</td><td><code>~/.e5/cache/&lt;id&gt;.git</code></td></tr>
+<tr><td>2</td><td>Check out each repo at its pinned release</td><td><code>platform/&lt;system&gt;/&lt;area&gt;/&lt;repo&gt;</code></td></tr>
+<tr><td>3</td><td>Compile the JVM repos and read bytecode</td><td>bytecode facts, <code>graph/build-state.json</code></td></tr>
+<tr><td>4</td><td>Declared extractors, scoped by profile</td><td>proto, GraphQL, event, routing, migration, config facts</td></tr>
+<tr><td>5</td><td>Code facts: entry points and calls</td><td>service-to-service edges</td></tr>
+<tr><td>6</td><td>Async routes</td><td>who produces and handles each task</td></tr>
+<tr><td>7</td><td>RPC graph</td><td>who serves and who calls each gRPC method</td></tr>
+<tr><td>8</td><td>GraphQL task map</td><td>which task each operation sends</td></tr>
+<tr><td>9</td><td>Method-level call graph</td><td><code>graph/call-facts.jsonl</code></td></tr>
+<tr><td>10</td><td>Build and library graph, consumers, newest versions</td><td>who embeds which library at which version</td></tr>
+<tr><td>11</td><td>Regenerate navigation READMEs</td><td>system and area READMEs, <code>dependencies.md</code></td></tr>
+<tr><td>12</td><td>Dry-run citation relocation, then run the gates</td><td>pass or fail report</td></tr>
+</table>
+<p>Steps 2, 3 and 9 are advisory: if a repo will not compile or a language server is missing, sync reports it and carries on, because the answers everything else depends on do not need them. Every other step stops the sync on failure.</p>
+
+<h2 id="serve">How the knowledge is served</h2>
+<p>The harness exposes eight read-only MCP tools, all stdlib Python with no search or ranking:</p>
+<table>
+<tr><th>Tool</th><th>Returns</th></tr>
+<tr><td><code>kb_overview</code></td><td>The L0 overview, loaded at every session start.</td></tr>
+<tr><td><code>kb_read</code></td><td>A knowledge page, by path.</td></tr>
+<tr><td><code>kb_component</code></td><td>Extracted facts for a component, by exact name.</td></tr>
+<tr><td><code>kb_dependencies</code></td><td>Who embeds a library, and at which version.</td></tr>
+<tr><td><code>kb_flow</code></td><td>The ordered hops for a kind of task.</td></tr>
+<tr><td><code>kb_contract</code></td><td>An interface, with who serves and who calls it.</td></tr>
+<tr><td><code>kb_freshness</code></td><td>How the indexed commit compares with what is deployed.</td></tr>
+<tr><td><code>kb_trace</code></td><td>What a handler does inside its service, walked from the call graph.</td></tr>
+</table>
+<p>Navigation is top-down by path: <code>00-overview.md</code>, then a system README, then an area README, then a component page, then flows and contracts by exact name.</p>
+
+<h2 id="guard">How it is guarded</h2>
+<ul>
+<li><b>Workflow gates.</b> <code>/e5-feature</code> and <code>/e5-bugfix</code> require approval at UX and design, blast radius, and low-level design.</li>
+<li><b>Edit hook.</b> A <code>PreToolUse</code> hook blocks edits inside any registered platform repo until the change set&rsquo;s <code>plan.md</code> says <code>approved: true</code>.</li>
+<li><b>Session hooks.</b> <code>SessionStart</code> loads the overview. <code>PreCompact</code> carries the rules through a context compaction.</li>
+<li><b>Knowledge gates.</b> <code>./e5 check</code> runs plumbing, injected-values, catalog, routing, card provenance, library skew, task flows, citations, estate drift, card patterns, unserved RPCs and staleness checks.</li>
+</ul>
+
+<h2 id="trust">Trust model</h2>
+<ul>
+<li><b>Source of truth:</b> bare mirrors at the pinned release branch, never an arbitrary working copy.</li>
+<li><b>Credentials:</b> read from <code>~/.e5/credentials.md</code> and attached per request. They are never written to a git config, and init audits mirror origins.</li>
+<li><b>Platform copies:</b> detached worktrees of the mirrors. A copy with local edits is skipped and never read by extractors.</li>
+<li><b>Not facts:</b> Kafka topics and other values injected at deploy time are excluded, and a blocking gate enforces it.</li>
+</ul>
+
+<h2 id="layout">Repo layout</h2>
+<table>
+<tr><th>Path</th><th>Purpose</th></tr>
+<tr><td><code>e5</code></td><td>The command-line entry point: setup, init, sync, kb, check and more.</td></tr>
+<tr><td><code>tools/</code></td><td>Sync pipeline, graph builders, MCP server, gates and tests.</td></tr>
+<tr><td><code>extract/</code></td><td>Parser-backed extractors for proto, GraphQL, SQL, YAML, Java and Python.</td></tr>
+<tr><td><code>knowledge/</code>, <code>catalog/</code>, <code>registry.yaml</code></td><td>The authored knowledge, the component catalog and the release pins.</td></tr>
+<tr><td><code>plugin/</code></td><td>The Claude Code plugin: commands, skills and hooks.</td></tr>
+<tr><td><code>rules/</code>, <code>templates/</code></td><td>Static rules and the credentials template.</td></tr>
+<tr><td><code>graph/</code></td><td>Generated facts (git-ignored). Only the citation anchors and <code>deployed.json</code> are committed.</td></tr>
+<tr><td><code>platform/</code></td><td>The checked-out platform repos (git-ignored).</td></tr>
+</table>
+
+<h2 id="limits">Known limits</h2>
+<ul>
+<li>Sync does not move the release pins in <code>registry.yaml</code>. <code>tools/registry_update.py</code> does, by hand.</li>
+<li>Calls the call graph cannot resolve by declared type are recorded as unresolved, not linked.</li>
+<li>Only the pinned release of each repo is indexed. Other branches and environments are not.</li>
+<li>Some gates are advisory because they describe the state of the estate, not your change.</li>
+</ul>
+</main>
+<footer>E5 Spec-Driven Harness &middot; Technical overview</footer>
+</body></html>

@@ -47,3 +47,10 @@ networkx>=3.0            # SHAPE questions about the component graph: strongly
 # `TypeError: Router.__init__() got an unexpected keyword argument`. A CLI has no
 # business sharing a site-packages with an application. `./e5 patterns` reports a loud
 # SKIP when the binary is absent, so CI without it is not a false pass.
+imageio-ffmpeg>=0.5      # meeting recordings (tools/meeting_video.py): a bundled ffmpeg, so
+                         #   nobody needs apt. A system ffmpeg on PATH is used first.
+numpy>=1.24              # comparing sampled frames
+pillow>=10               # reading, shrinking and saving frames
+faster-whisper>=1.1      # meeting audio -> English transcript, locally (tools/meeting_transcript.py).
+                         #   Downloads Whisper large-v3 (~3 GB) on first use.
+rapidocr-onnxruntime>=1.3  # optional: labels each meeting screen and drops Meet's own screens

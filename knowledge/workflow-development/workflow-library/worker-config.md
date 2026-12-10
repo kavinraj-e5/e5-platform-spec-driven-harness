@@ -3,8 +3,8 @@ type: config
 name: WorkerConfig (the `worker:` block)
 repo: e5-platform-core
 repo_path: platform-whole-context/platform-workflow-building/platform-core
-branch: release/v1.10.1
-commit: 377cd53d
+branch: release/v1.10.3
+commit: f482b85a
 pojo: src/main/java/com/e5/platform/core/config/WorkerConfig.java
 schema: src/main/schemas/WorkerConfig.schema.json
 consumed_by: [WF_WORKER, WF_ENGINE, RPA_GATEWAY modes]

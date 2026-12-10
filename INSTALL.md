@@ -80,6 +80,25 @@ You have five commands: `/e5-init`, `/e5-sync`, `/e5-feature`, `/e5-bugfix`,
 - Corrections you record (`/e5-update-knowledge-base`) are files in this repo. Open a pull
   request so the whole team gets them.
 
+## The graph
+
+`./e5 sync all` ends by building `graph/platform.db`: every surface of every repo, the
+cross-repo links and the search index. To rebuild only that (about 40 seconds):
+
+```
+python3 -m harness.build            # only repos whose commit moved
+python3 -m harness.build --force    # everything; needed after changing an extractor
+./e5 check                          # every gate, including gates/channels.py and gates/flows.py
+./e5 fresh                          # per repo: indexed vs pinned vs newest release vs QA
+python3 evals/run.py --harness . --adapter v2     # the accuracy score
+```
+
+Compiling the JVM repos is off by default (`./e5 sync all --with-build` turns it on).
+
+**Optional: search by meaning.** `pip install -r tools/requirements-search.txt`, then
+build again. The first build downloads a 130 MB model and embeds every row (about ten
+minutes); after that only changed rows. Without it `kb_search` matches words only.
+
 ## Where things live
 | What | Where |
 |---|---|

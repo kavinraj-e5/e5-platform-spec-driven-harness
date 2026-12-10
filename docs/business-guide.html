@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E5 Spec-Driven Harness: Business Guide</title><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="w"><h1>E5 Spec-Driven Harness</h1><p>Business guide: what it is, what you can do with it, and how to use it.</p></div></header>
+<main>
+<nav class="toc"><a href="#what">What it is</a><a href="#why">Why it exists</a><a href="#features">Features</a><a href="#start">Getting started</a><a href="#feature">Building a feature</a><a href="#bug">Fixing a bug</a><a href="#kb">Knowledge base</a><a href="#rules">Safety rules</a><a href="#faq">FAQ</a></nav>
+
+<h2 id="what">What it is</h2>
+<p>The harness is a toolkit you install on your own machine. It gives Claude Code a <b>verified map of the E5 platform</b>: its services, how they talk to each other, and who owns what. It then makes every change follow a <b>spec-first process</b>, so you approve a design before any code is written.</p>
+<p>It arrives as one repo with three parts:</p>
+<div class="grid">
+<div class="card"><b>Knowledge base</b><br>Written pages on the company, the teams and each platform service, plus facts read directly from the code.</div>
+<div class="card"><b>Extractors</b><br>Programs that read the real platform repos and rebuild those facts, so the knowledge never depends on memory.</div>
+<div class="card"><b>Claude Code plugin</b><br>Five commands and the guard rails that take you from idea to approved design to code.</div>
+</div>
+
+<h2 id="why">Why it exists</h2>
+<ul>
+<li><b>A platform change is rarely one service.</b> A small request can touch several repos, a task type, a library and its consumers. The harness shows the full reach <i>before</i> work starts.</li>
+<li><b>Answers must be checkable.</b> Every statement about the platform comes from a document or an extracted fact with a file and line. When nothing is recorded, it says &ldquo;unknown&rdquo; and does not guess.</li>
+<li><b>Design is approved, not assumed.</b> Nothing is edited until a person has said yes to the design, the blast radius and the low-level plan.</li>
+</ul>
+
+<h2 id="features">What you can do: the five commands</h2>
+<table>
+<tr><th>Command</th><th>Use it to</th><th>Changes anything?</th></tr>
+<tr><td><code>/e5-init</code></td><td>Check that your GitHub and JFrog credentials, tools and setup work.</td><td>No. Check only.</td></tr>
+<tr><td><code>/e5-sync</code></td><td>Download every platform repo, compile it and rebuild the knowledge from it. Run it first, and again after the team ships.</td><td>Your local copy only.</td></tr>
+<tr><td><code>/e5-feature</code></td><td>Design and build a new feature through three approval gates.</td><td>Code, only after you approve the plan.</td></tr>
+<tr><td><code>/e5-bugfix</code></td><td>Find a root cause, then fix it through the same style of gates.</td><td>Code, only after you approve the plan.</td></tr>
+<tr><td><code>/e5-update-knowledge-base</code></td><td>Add a new service, component or in-flight feature to the knowledge, or record a correction.</td><td>Authored knowledge files, only after you approve the diff.</td></tr>
+</table>
+
+<h2 id="start">Getting started</h2>
+<div class="step"><b class="n">1</b><div><b>Clone the harness</b> and run <code>./e5 setup</code>. It checks your tools and installs the plugin. It never reads or prints a credential.</div></div>
+<div class="step"><b class="n">2</b><div><b>Fill in <code>~/.e5/credentials.md</code></b> with your GitHub username and token and your JFrog user and password. Keep it out of the repo and out of chats.</div></div>
+<div class="step"><b class="n">3</b><div><b>Restart Claude Code</b> in the harness folder, then run <code>/e5-init</code>. It should report ready.</div></div>
+<div class="step"><b class="n">4</b><div><b>Run <code>/e5-sync</code>.</b> The first run downloads about 1 GB and takes roughly 15 to 30 minutes. Later runs redo only what changed.</div></div>
+<div class="step"><b class="n">5</b><div><b>Start working</b> with <code>/e5-feature</code> or <code>/e5-bugfix</code>.</div></div>
+<div class="card">After sync, the platform code sits under <code>platform/</code>, grouped like the knowledge: workflow development, app development, subsystems, communication, reporting and platform delivery. It is read-only reference. Do not edit it.</div>
+
+<h2 id="feature">Building a feature with /e5-feature</h2>
+<p>Claude asks one question at a time as a multiple-choice dialog. You can always pick &ldquo;Other&rdquo; and type your own answer.</p>
+<div class="step"><b class="n">1</b><div><b>Intake.</b> You are asked whether you have a Confluence doc (optional). You are always asked to describe what you want. The doc never replaces your description.</div></div>
+<div class="step"><b class="n">2</b><div><b>Understand (silent).</b> Claude reads the knowledge for the areas your change touches. You see nothing yet.</div></div>
+<div class="step"><b class="n">3</b><div><span class="gate">Gate 1: UX and high-level design.</span> One proposal in two linked parts. <i>UX</i>: what the user provides, gets back and configures. <i>Design</i>: which service does what, and why that one and not another. Approve it or ask for changes.</div></div>
+<div class="step"><b class="n">4</b><div><span class="gate">Gate 2: blast radius.</span> Every repo, caller, flow step, table reader and library consumer the change reaches, with the merge order. Anything the facts cannot confirm is marked <b>unverified</b>.</div></div>
+<div class="step"><b class="n">5</b><div><span class="gate">Gate 3: low-level design.</span> Per repo: classes and methods, interfaces, migrations and tests. Approving it unlocks editing.</div></div>
+<div class="step"><b class="n">6</b><div><b>Code.</b> One isolated copy per repo, tests first, the owner of the contract merged first.</div></div>
+<div class="step"><b class="n">7</b><div><b>Verify and check the knowledge.</b> If the knowledge was wrong, the correction is recorded for the next person.</div></div>
+<div class="card ok">If you stop part-way, run <code>/e5-feature</code> again on the same change. It resumes at the first gate you have not approved.</div>
+
+<h2 id="bug">Fixing a bug with /e5-bugfix</h2>
+<p>Jira is optional. A description of the bug is always asked for. Then the steps are:</p>
+<ol>
+<li>Locate where it happens: the flow, the handler and the deployed version.</li>
+<li><span class="gate">Root-cause gate:</span> a stated cause with the file and line.</li>
+<li><span class="gate">Fix and blast-radius gate.</span></li>
+<li><span class="gate">Low-level design gate.</span></li>
+<li>A failing test first, then the fix, then verification.</li>
+</ol>
+
+<h2 id="kb">The knowledge base in plain terms</h2>
+<table>
+<tr><th>Part</th><th>What is in it</th></tr>
+<tr><td>Company and context</td><td>Who E5 is, the teams, workflows versus apps, how a workflow runs, why the subsystems exist.</td></tr>
+<tr><td>Rules</td><td>The platform&rsquo;s design rules, ownership, glossary and status words.</td></tr>
+<tr><td>Systems</td><td>One page per component in each system: workflow development, app development, subsystems, communication, reporting, platform delivery.</td></tr>
+<tr><td>Contracts and flows</td><td>The interfaces between services and the step-by-step path of each kind of task.</td></tr>
+<tr><td>Runbooks and known issues</td><td>How to debug a stuck task or add an operation, and defects already confirmed in the code.</td></tr>
+<tr><td>In flight</td><td>Features being built that are not yet released.</td></tr>
+</table>
+<p>You can also look things up in a terminal, for example <code>./e5 kb overview</code> or <code>./e5 kb component &lt;name&gt;</code>. Names must be exact. There is deliberately no keyword search, because a word match is a guess.</p>
+
+<h2 id="rules">Safety rules you can rely on</h2>
+<ul>
+<li><b>No code before approval.</b> A hook blocks edits inside platform repos until the plan is approved.</li>
+<li><b>No guessing.</b> Missing information is reported as unknown.</li>
+<li><b>Credentials stay private.</b> They live in your home folder and are never written into a repo or the platform copies.</li>
+<li><b>Released code is the source of truth.</b> The harness reads the release branch each repo is pinned to, not whatever branch someone has checked out.</li>
+<li><b>Environment values are not facts.</b> Kafka topics and similar values are set at deploy time, so they are not in the knowledge.</li>
+</ul>
+
+<h2 id="faq">FAQ</h2>
+<p><b>Do I need to know the platform first?</b> No. The overview loads at every session start and each area is read when needed.</p>
+<p><b>Is <code>main</code> the latest code?</b> No. Releases are <code>release/vX.Y.Z</code> branches.</p>
+<p><b>Why is the first sync slow?</b> It downloads every repo and compiles the Java ones. Later syncs only redo repos whose release moved.</p>
+<p><b>A repo failed to compile. Is sync broken?</b> No. Compiling is advisory and the rest of the knowledge does not depend on it. <code>./e5 init</code> names the missing tool.</p>
+<p><b>What if the knowledge is wrong?</b> Run <code>/e5-update-knowledge-base</code> to record a correction. It is a file in the repo, so open a pull request and the whole team gets it.</p>
+<p><b>Which platform version does sync index?</b> The release pinned in <code>registry.yaml</code>. Sync fetches new commits but does not move the pins. A maintainer moves them with <code>tools/registry_update.py</code> and commits the result.</p>
+</main>
+<footer>E5 Spec-Driven Harness &middot; Business guide</footer>
+</body></html>

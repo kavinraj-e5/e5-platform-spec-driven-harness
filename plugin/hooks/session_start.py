@@ -5,7 +5,8 @@ knowledge/00-overview.md is what a platform developer must know before any task:
 philosophy, the map of areas, dependencies, the subsystem picture, which areas a kind of
 change touches, and how to traverse. It is about 1.8k tokens, small enough to load every
 session. Everything else is read on demand by path (kb_read) or by exact name
-(kb_component, kb_flow, kb_contract). There is no search tool, on purpose.
+(kb_component, kb_flow, kb_contract, kb_trace, kb_impact). kb_search finds a starting point
+from plain words; its hits are pointers, never evidence.
 """
 import sys, json
 from pathlib import Path
@@ -35,8 +36,8 @@ def main():
     except Exception as e:
         parts.append(f"e5-platform KB: freshness unavailable ({type(e).__name__})")
     parts.append("Commands: /e5-init, /e5-sync, /e5-feature, /e5-bugfix, /e5-update-knowledge-base. Navigate the knowledge base by "
-                 "path (kb_read) and exact name (kb_component, kb_flow, kb_contract, "
-                 "kb_dependencies) starting from the overview above. Never guess: if no "
+                 "path (kb_read) and exact name (kb_component, kb_flow, kb_contract, kb_trace, kb_impact, "
+                 "kb_dependencies) starting from the overview above; kb_search finds a starting point from plain words. Never guess: if no "
                  "document or extracted fact says it, say it is unknown.")
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "SessionStart",

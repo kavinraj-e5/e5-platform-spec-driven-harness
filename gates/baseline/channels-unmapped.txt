@@ -1,0 +1,15 @@
+akst-service: metricsEndpoint
+devops-pipeline: notification-hub-prod02
+dynamic-scaling: topicTaskMetrics
+event-processor: spring.kafka.producer.topic.event-dispatch
+event-store: kafka.consumer.event-topic
+event-store: kafka.producer.event-topic
+eventstore-client-sdk: endpoint
+platform-core: endpointUri
+platform-core: test-workflowBlock
+platform-core: workflowResponseTopic
+rf-fb-worker-core: topicName
+task-sdk-python: FB_INBOUND_COMMAND_TOPIC
+workflow-api: dlq
+workflow-api: kafka.topics.workflow-updates
+workflow-manager: value

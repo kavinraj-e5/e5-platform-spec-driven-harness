@@ -3,8 +3,8 @@ type: api
 name: Workflow Manager gRPC API
 subsystem: workflow-manager
 repo_path: platform-whole-context/subsystem-workflow-interaction-support/manager-service
-branch: release/v1.4.7
-commit: 5451b4e
+branch: release/v1.4.10
+commit: 6586693
 transport: grpc
 port: 50051
 tls: none
@@ -13,7 +13,7 @@ reflection: true
 provenance: code
 verified: 2026-10-04
 deployed_in_qa: v1.3.2
-deployment_lag: release/v1.4.7 available, v1.3.2 running
+deployment_lag: release/v1.4.10 available, v1.3.2 running
 prose_reviewed_at_commit: c5d421b
 ---
 

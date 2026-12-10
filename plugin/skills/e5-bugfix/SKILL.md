@@ -50,7 +50,7 @@ correct.
 4. `kb_component(name)` gives entry points, outbound calls, tables and task routes.
 5. **Inside the handler:** `kb_trace("<Class#method>")` walks the handler method by method,
    with file:line, to every RPC it calls and every Kafka/HTTP/Jenkins send.
-   `kb_trace(name, direction="in")` gives everyone who calls a suspect method. Then read the
+   `kb_impact(name)` gives everyone who calls a suspect method. Then read the
    code at those lines in `platform/<system>/<repo>`: it is checked out at the indexed
    release. If a step says `unresolved_calls`, the path can go further than shown; read
    the code there instead of assuming it stops.

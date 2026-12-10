@@ -3,8 +3,8 @@ type: subsystem
 name: Deployment Management Service (DMS)
 repo: e5-deployment-mgmt-service
 repo_path: e5-deployment-mgmt-service
-branch: release/v1.9.9
-commit: f555f121
+branch: release/v1.9.12
+commit: eb31408f
 language: java
 build: gradle
 deployment: mgmt-service-pl-subsystem
@@ -14,113 +14,159 @@ owns_schema: true
 ports: [50051]
 health: grpc grpc.health.v1.Health/Check
 calls: []
-called_by: [interface, workflow-manager, monitoring-service, event-processor, credential-monitor, dynamic-scaling, devops-pipeline]
+called_by: [interface, workflow-manager, workflow-ops, monitoring-service, event-processor, credential-monitor, credential-distribution-service, dynamic-scaling, task-manager, devops-pipeline]
 provenance: code
-verified: 2026-10-04
+verified: 2026-12-06
 deployed_in_qa: v1.6.10
-deployment_lag: release/v1.9.9 available, v1.6.10 running
-prose_reviewed_at_commit: 75bbdb3
+deployment_lag: release/v1.9.12 available, v1.6.10 running
+prose_reviewed_at_commit: 25c5d347
 ---
 
 # Deployment Management Service (DMS)
 
-The platform's **single schema owner** — a plain-Java gRPC server (no Spring) that is the only
-subsystem holding JPA entities and Flyway migrations; every other subsystem's "state" is a row in
-DMS's database read back over gRPC.
+A plain-Java gRPC server (no Spring) that owns the deployment-management database: it holds the
+JPA entities and Flyway migrations for deployment topology, runs, schedules, webhook and event
+registries and the state rows other subsystems keep, and it serves that data over one gRPC
+service. Other subsystems read and write these rows through DMS rather than through their own
+tables for them.
 
-**Responsibility (what it owns):** The `e5_platform_support` PostgreSQL schema — **44 physical
-tables** (38 JPA entities + 3 join tables + 3 migration-only tables) covering deployment
-topology, workflow runs, schedules, webhooks/events, interface tasks, workflow-manager and
-workflow-ops state, credential assignments and artifact versions. Plus one Quartz job that
-materialises `workflow_run` rows from `schedule` cron expressions.
+For anything countable — RPCs, entry points, config keys, deploy units — see
+`kb_component deployment-mgmt`; those lists are generated from the code and are not repeated
+here.
 
-**Not its responsibility:** It **orchestrates nothing and calls nobody**. `calls: []` is literal —
-there is no outbound gRPC stub, no Kafka producer and no HTTP client anywhere in `src/main/java`.
-It also does **not** own webhook *delivery* state: that lives in [webhook-service](webhook-service.md)'s
-own `destinations`/`webhook_queue` schema. DMS's `webhooks` table is only the registry.
+**Responsibility (what it owns):** the tables mapped by the entities registered in
+`utils/HibernateUtil.java:220-276`, in the schema named by `db.connection.schema.name`
+(`utils/HibernateUtil.java:47`), covering deployment topology, workflow runs, schedules,
+webhooks/events, interface tasks, workflow-manager and workflow-ops state, credential
+assignments, shared credential groups, dynamic-scaling requests and subscriptions, task routes
+and artifact versions. Plus the Quartz jobs scheduled at startup: one that materialises
+`workflow_run` rows from active schedules and two for dynamic-scaling metrics
+(`Main.java:27-29`, `scheduler/task/DailySchedulerTask.java:30-34`).
 
-**Entry points:** `Main.java:17` — `main()` builds the server, runs Flyway, then starts Quartz.
-Only **three** gRPC services are registered (`Main.java:39-45`):
-`DeploymentManagementServiceImpl`, `ProtoReflectionService`, `HealthServiceImpl`.
+**Not its responsibility:** It **orchestrates nothing and calls nobody**. `calls: []` is literal:
+`build.gradle:44-76` declares no Kafka or HTTP client, and nothing in `src/main/java` creates a
+gRPC stub. It also does **not** own webhook *delivery* state: that lives in
+[webhook-service](webhook-service.md)'s own `destinations` and `webhook_queue` tables
+(`webhook-service/src/main/java/com/webhook/service/domain/destination/Destination.java:32`,
+`webhook-service/src/main/java/com/webhook/service/domain/queue/WebhookQueue.java:19`). DMS's
+`webhooks` table (`data/entity/WebhookEntity.java:17`) is only the registry. It is not the only
+repo with JPA entities either — task-manager, webhook-service, audit-service and workflow-api
+each map tables of their own.
 
-**Inbound:** gRPC on `grpc.service.port` (default `50051`).
-**93 RPCs declared** on `DeploymentManagementService`, **91 implemented**, **3 effectively
-UNIMPLEMENTED** — see [deployment-mgmt-grpc-api](deployment-mgmt-grpc-api.md).
-The same `.proto` also declares `MonitoringService` (**zero rpcs**, `deployment_management.proto:315-316`)
-and `PlatformInterface` (1 rpc `emitEvent`, `:266-268`) — **neither is registered in `Main.java`**,
-so both are dead declarations in this repo. Total rpc lines in the file: **94**.
+**Entry points:** `Main.java:22` — `main()` builds the server, runs Flyway, starts the server,
+then schedules the Quartz jobs (`Main.java:23-29`). The gRPC services registered are
+`DeploymentManagementServiceImpl`, `ProtoReflectionService` and `HealthServiceImpl`
+(`Main.java:43-45`).
 
-**Outbound:** **none.** Flyway + Hibernate JDBC to PostgreSQL is the only egress
-(`Main.java:70-86`, `HibernateUtil.java:41-49`).
+**Inbound:** gRPC on `grpc.service.port` (default `50051`, `Main.java:42`). The served contract
+is `DeploymentManagementService` (its block starts at
+`src/main/proto/deployment_management.proto:2344`); for
+its RPC list, callers and what each one does, use `kb_component deployment-mgmt` and
+`kb_contract DeploymentManagementService.<Rpc>`, and see
+[deployment-mgmt-grpc-api](deployment-mgmt-grpc-api.md) for the grouped walkthrough.
+The same `.proto` also declares `MonitoringService` with no rpcs
+(`src/main/proto/deployment_management.proto:315-316`) and `PlatformInterface` with `emitEvent`
+(`src/main/proto/deployment_management.proto:318-320`) — **neither is registered in
+`Main.java:43-45`**, so both are dead declarations in this repo.
 
-**Data owned:** 44 tables. Full catalogue, PKs and FKs in
-[deployment-mgmt-grpc-api](deployment-mgmt-grpc-api.md#table-catalogue).
+**Outbound:** **none.** Flyway and Hibernate JDBC to PostgreSQL are the only egress
+(`Main.java:78-88`, `utils/HibernateUtil.java:43-46`).
+
+**Data owned:** the catalogue, PKs and FKs are in
+[deployment-mgmt-grpc-api](deployment-mgmt-grpc-api.md#table-catalogue). By domain, as mapped by
+`@Table` / `@JoinTable` on the entities under `data/entity/`:
 
 | Domain | Tables |
 |---|---|
-| Deployment topology | `deployment`, `deployment_version`, `deployment_config`, `deployment_state`, `deployment_app_status`, `infra_component`, `subscription`, `customer`, `runtime_config` |
-| Catalogue / SKU | `workflow_sku`, `workflow_variant`, `variant`, `workflow_impl`, `application`, `application_impl`, `application_version`, `application_worker`, `aggregator` |
+| Deployment topology | `deployment`, [`deployment_version`](../tables/deployment_version.md), `deployment_config`, `deployment_state`, `deployment_app_status`, `infra_component`, `subscription`, `customer`, `runtime_config` |
+| Catalogue / SKU | `workflow_sku`, `workflow_variant`, `variant`, `workflow_impl`, `workflow_details`, `application`, `application_impl`, `application_version`, `application_worker`, `aggregator` |
 | Runs & schedules | [`workflow_run`](../tables/workflow_run.md), [`schedule`](../tables/schedule.md), `temporal_workflow`, [`scheduler_task`](../tables/scheduler_task.md) |
-| Webhooks & events | [`webhooks`](../tables/webhook.md), [`events`](../tables/event.md), `tbl_event_status`, [`webhook_subscription`](../tables/webhook_subscription.md), `webhook_events` |
+| Webhooks & events | [`webhooks`](../tables/webhook.md), [`events`](../tables/event.md), `tbl_event_status`, [`webhook_subscription`](../tables/webhook_subscription.md) |
 | Lifecycle state | [`workflow_manager_state`](../tables/workflow_manager_state.md), [`workflow_ops_state`](../tables/workflow_ops_state.md), [`interface_task`](../tables/interface_task.md), `fb_worker_pod` |
-| Credentials | [`credential_assignment_registry`](../tables/credential_assignment_registry.md) |
-| Artifact versions | [`task_sdk`](../tables/task_sdk.md), `platform_core`, `fb_core`, `common_util`, `state_service`, `notification_hub`, `non_rpa_worker_core`, `dependency` |
+| Credentials | [`credential_assignment_registry`](../tables/credential_assignment_registry.md), `shared_credential_group`, `shared_credential_group_member` |
+| Dynamic scaling | `dynamic_scaling_request`, `dynamic_scaling_subscription`, `metrics_task`, `plan_execution`, `replica_decision` |
+| Task routing | [`task_route`](../tables/task_route.md) |
+| Artifact versions | [`task_sdk`](../tables/task_sdk.md), `platform_core`, `fb_core`, `common_util`, `state_service`, `notification_hub`, `dependency` |
 | Join tables | `deployment_version_application_worker`, `webhook_events`, `workflow_impl_application_impl` |
-| Migration-only (no entity, no repository, **unreachable**) | `workflow_state`, `state_property`, `non_rpa_worker_core` |
+| Created by a migration, mapped by no entity | `workflow_state`, `state_property`, `non_rpa_worker_core` (migrations under `src/main/resources/db/migration/V1/2026/01/artifact_onboard/`); `dynamic_scaling_metrics`, which the code reaches only through SQL functions (`data/repository/DssSubscriptionRepositoryImpl.java:194`, `data/repository/DssSubscriptionRepositoryImpl.java:238`) |
 
-**`task_route` does NOT exist at this commit** — see
-task-route-absent-in-pinned-dms-commit (archived).
+**`task_route` exists at this commit** — entity `data/entity/TaskRouteEntity.java:21`, and the
+`GetTaskRoute` / `UpsertTaskRoutes` / `DeactivateTaskRoute` RPCs
+(`grpc/service/DeploymentManagementServiceImpl.java:781-808`). An earlier version of this card
+said the opposite; it described an older pin
+(task-route-absent-in-pinned-dms-commit, archived). The consumer is
+[task-manager](../communication/task-manager.md).
 
-**Config keys:** read exclusively through `EnvUtil.getEnv(key, default)`; **all 11 keys are
-k8s env vars, no `application.yml` exists in the repo**.
-`db.connection.endpoint.url` · `db.connection.endpoint.port` · `db.name` ·
-`db.connection.username` · `db.connection.password` · `db.connection.schema.name` ·
-`db.connection.show_sql` · `db.connection.format_sql` · `grpc.service.port` ·
-`cron.scheduler.populateRunRecords` · `populateRunRecords.isEnabled`.
-**Blank in every committed deployment-config** (`deployment-configs/{dev,qa,test,prod}-config.yaml:11-25`):
-`db.connection.endpoint.url`, `db.name`, `db.connection.username`, `db.connection.password`.
-`db.connection.schema.name` is `public` in **all four** environments.
-⚠ `src/main/resources/hibernate.properties:13-15` commits a **live dev RDS host, superuser name
-and plaintext password** into git. That file is read by nothing at runtime (`HibernateUtil.java:41-49`
-builds every property from env) — it is pure credential leakage. Values are never recorded here.
+**Config keys:** read exclusively through `EnvUtil.getEnv(key, default)`, which reads the
+environment through dotenv (`utils/EnvUtil.java:6-14`); no `application.yml` exists in the repo.
+The families are `db.connection.*` and `db.name` (`utils/HibernateUtil.java:43-51`),
+`db.connection.hikari.*` pool settings, `grpc.service.port`, `cron.scheduler.*`,
+`populateRunRecords.isEnabled` and `dynamic_scaling.*` — the exact list is in
+`kb_component deployment-mgmt`.
+**Blank in every committed deployment-config** (`deployment-configs/qa-config.yaml:14-25` and the
+same lines of the dev, test and prod files): `db.connection.endpoint.url`, `db.name`,
+`db.connection.username`, `db.connection.password`. `db.connection.schema.name` is set to the
+same value in all four files (`deployment-configs/qa-config.yaml:20-21`).
+⚠ `src/main/resources/hibernate.properties:12-15` commits a connection URL, a username and a
+plaintext password under a `//dev-super-user` heading. `utils/HibernateUtil.java:43-46`
+overrides those three properties from env, so the file's values are not the ones the service
+connects with; whether the committed credentials are live is `unverified`. Values are never
+recorded here.
 
 **ETP role:** none. DMS is not a task-initiator, router, queue, worker or reader — it is the
 state store those roles read and write. It holds the `interface_task` rows that the ETP
-`PerformTask`/`GetTaskStatus`/`UpdateTaskResponse` triad is built on, but never moves a task.
+`PerformTask`/`GetTaskStatus`/`UpdateTaskResponse` triad is built on, and the `task_route` rows
+the task-manager routes by, but never moves a task.
 
 **Failure modes:**
-- **Flyway failure is fatal and un-retried:** `Main.java:84` rethrows, so the pod crash-loops.
-  But `buildServer()` runs *before* `flyWayMigration()` (`Main.java:19-20`) — the server object is
-  built, then migration throws, so the port never opens. Callers see connection-refused, not UNAVAILABLE.
-- **Health check is a constant.** `HealthServiceImpl.java:10` initialises `isHealthy = true` and
-  `setHealthStatus()` is never called from anywhere. The gRPC health probe reports SERVING even
-  with the database down.
-- **`GetConfigValue` is broken outside a `dev` schema.** `DeploymentStateRepositoryImpl.java:23-24`
-  hardcodes `FROM dev.deployment_state` / `JOIN dev.deployment_version` while every
-  deployment-config sets `db.connection.schema.name: public` →
+- **A Flyway failure stops startup.** `Main.java:92` rethrows, and `flyWayMigration()` runs
+  before `startServer()` (`Main.java:24-25`), so the gRPC port is never opened. There is no retry.
+- **Health check is a constant.** `grpc/service/HealthServiceImpl.java:10` initialises
+  `isHealthy = true` and nothing calls `setHealthStatus()`
+  (`grpc/service/HealthServiceImpl.java:26`). The gRPC health probe reports SERVING whatever the
+  state of the database.
+- **`GetConfigValue` is tied to a schema called `dev`.**
+  `data/repository/DeploymentStateRepositoryImpl.java:29-30` hardcodes
+  `FROM dev.deployment_state` / `JOIN dev.deployment_version`, independent of
+  `db.connection.schema.name` →
   [dms-hardcoded-dev-schema-in-native-query](../known-issues/dms-hardcoded-dev-schema-in-native-query.md).
-- **Per-call repository and session construction.** Every use case does
-  `RepositoryFactory.create…Repository()` and `HibernateSessionUtil.execute` opens a fresh
-  session per call; there is no request-scoped unit of work, so multi-repository use cases
-  (e.g. `SaveWorkflowManagerRunStatusUseCase`, 3 repositories) are **not atomic**.
-- **`getPodEndpoints`, `ChangeWorkerStatus`, `MigrateAppWorker` return UNIMPLEMENTED** —
-  the first calls `super.getPodEndpoints(...)` (`DeploymentManagementServiceImpl.java:113`),
-  the other two have no `@Override` at all. monitoring-service and credential-monitor both
-  still carry `getPodEndpoints` call paths.
-- **Optimistic-lock contention on `workflow_ops_state`** — `@Version` at
-  `WorkflowOpsStateEntity.java:46-48` is the only optimistic lock in the schema; concurrent
-  `UpdateOpsTaskState` loses with `OptimisticLockException`.
+- **The committed deployment-configs name metrics keys the code does not read.** The code reads
+  `cron.scheduler.compute_metrics`, `cron.scheduler.purge_metrics`
+  (`Main.java:28-29`), `dynamic_scaling.compute_metrics.is_enabled`
+  (`scheduler/task/MetricComputationSchedulerTask.java:23`) and
+  `dynamic_scaling.purge_metrics.is_enabled` (`scheduler/task/MetricPurgeSchedulerTask.java:23`);
+  the configs set `cron.scheduler.computeMetrics`, `cron.scheduler.purgeMetrics`,
+  `dynamic_scaling.computeMetrics.isEnabled` and `dynamic_scaling.purgeMetrics.isEnabled`
+  (`deployment-configs/qa-config.yaml:46-54`). A key that is not set falls back to the default
+  in code (`utils/EnvUtil.java:9-13`). Whether the deployed environment supplies the snake-case
+  names some other way is `unverified`.
+- **Per-call session construction.** Each `HibernateSessionUtil.execute` /
+  `executeInTransaction` call opens and closes its own session
+  (`utils/HibernateSessionUtil.java:37-70`, `utils/HibernateSessionUtil.java:80-96`). A use case
+  that builds several repositories, such as `SaveWorkflowManagerRunStatusUseCase`
+  (`domain/usecase/SaveWorkflowManagerRunStatusUseCase.java:21-23`), therefore does not run them
+  in one transaction.
+- **`GetPodEndpoints`, `ChangeWorkerStatus`, `MigrateAppWorker` are declared but not
+  implemented** (`src/main/proto/deployment_management.proto:2361`,
+  `src/main/proto/deployment_management.proto:2433-2434`) — the first only calls
+  `super.getPodEndpoints(...)` (`grpc/service/DeploymentManagementServiceImpl.java:113`), the
+  other two have no override in the class.
+- **`workflow_ops_state` is the one optimistically locked table** — `@Version` at
+  `data/entity/WorkflowOpsStateEntity.java:46-48` is the only one in the entities. How
+  concurrent `UpdateOpsTaskState` calls fail in practice is `unverified`.
 
 **Code-level landmarks:**
-- `src/main/proto/deployment_management.proto:2335-2516` — the whole 93-rpc service block
-- `grpc/service/DeploymentManagementServiceImpl.java:27-1158` — one thin method per rpc,
-  each delegating to `new <X>UseCase()` through `GrpcRequestHandler.handleRequest`
-- `utils/HibernateUtil.java:61-109` — entity registration is a **hardcoded array of 48 entries
-  containing 38 distinct classes** (`StateServiceEntity` appears 3×); adding an entity without
-  editing this array silently excludes it from the SessionFactory
-- `data/repository/DeploymentDetailsRepositoryImpl.java` — the widest repository; joins 10 tables
-- `scheduler/task/BaseTask.java:23-25,30` — the only writer of `workflow_run` outside an rpc
-- `data/repository/DeploymentStateRepositoryImpl.java:23-24` — the `dev.`-prefixed native query
+- `src/main/proto/deployment_management.proto:2344` — where the served service block starts; it
+  runs to the end of the file
+- `grpc/service/DeploymentManagementServiceImpl.java:27-1645` — one thin method per rpc,
+  delegating to a use case through `GrpcRequestHandler.handleRequest`
+  (`grpc/handler/GrpcRequestHandler.java:26-43`)
+- `utils/HibernateUtil.java:220-276` — entity registration is a **hardcoded array**, with
+  repeats (`StateServiceEntity` at `utils/HibernateUtil.java:249`, `:263` and `:265`); every
+  entity the SessionFactory knows is added from this array (`utils/HibernateUtil.java:280`)
+- `scheduler/task/BaseTask.java:32` — where the scheduler, rather than an rpc, writes
+  `workflow_run`
+- `data/repository/DeploymentStateRepositoryImpl.java:29-30` — the `dev.`-prefixed native query
 
 **Known divergences:**
 task-route-absent-in-pinned-dms-commit (archived) ·
@@ -132,9 +178,10 @@ dms-core-schema-predates-flyway (archived) ·
 dms-committed-database-credentials (archived)
 
 **Relevant runbooks:** none exist yet. Two are needed and the steps are non-obvious:
-*add a DMS table* (because of the hardcoded entity array at `HibernateUtil.java:61-109` and the
-missing Flyway baseline — see
+*add a DMS table* (because of the hardcoded entity array at `utils/HibernateUtil.java:220-276`
+and the Flyway baseline question — see
 dms-core-schema-predates-flyway (archived)) and
-*add an RPC* (because three already ship as UNIMPLEMENTED and every consumer keeps its own
-proto fork — see
+*add an RPC* (because some already ship unimplemented, and a consumer can carry its own copy of
+the contract that must be changed with it — task-manager's is
+`akst-service/src/main/proto/task_route.proto:3-5`; see
 dms-proto-forks-disagree-on-service-identity (archived)).

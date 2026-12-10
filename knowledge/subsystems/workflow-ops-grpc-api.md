@@ -3,8 +3,8 @@ type: api
 name: Workflow Ops gRPC API
 subsystem: workflow-ops
 repo_path: platform-whole-context/subsystem-workflow-interaction-support/workflow-ops
-branch: release/v1.7.4
-commit: eb9acd0
+branch: release/v1.7.6
+commit: 5e151c7
 transport: grpc
 port: 50051
 tls: false
@@ -13,7 +13,7 @@ reflection: true
 provenance: code
 verified: 2026-10-04
 deployed_in_qa: v1.6.3
-deployment_lag: release/v1.7.4 available, v1.6.3 running
+deployment_lag: release/v1.7.6 available, v1.6.3 running
 prose_reviewed_at_commit: b4751c3
 ---
 

@@ -3,8 +3,8 @@ type: subsystem
 name: AKST (Asynchronous Kafka-backed Scheduled Tasks)
 repo: e5-platform-core
 repo_path: platform-whole-context/platform-workflow-building/platform-core
-branch: release/v1.10.1
-commit: 377cd53d
+branch: release/v1.10.3
+commit: f482b85a
 language: java
 build: gradle
 deployment: akst-app-v1 (workflow plane) / task-manager-pl-subsystem (subsystem plane)

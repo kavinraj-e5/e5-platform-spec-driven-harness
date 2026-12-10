@@ -1448,87 +1448,799 @@
    "repo": "platform-core",
    "sha": "c2b7df6201fd"
   },
-  "knowledge/communication/task-manager.md#AkstService.java:31-86@125": {
+  "knowledge/communication/task-manager.md#build.gradle:105@31": {
    "card": "knowledge/communication/task-manager.md",
-   "line": 31,
-   "path": "src/main/java/com/e5/akst/core/service/AkstService.java",
-   "ref": "fddcffc",
-   "repo": "akst-service",
-   "sha": "97fa96f7ef87"
-  },
-  "knowledge/communication/task-manager.md#AkstService.java:35@126": {
-   "card": "knowledge/communication/task-manager.md",
-   "line": 35,
-   "path": "src/main/java/com/e5/akst/core/service/AkstService.java",
-   "ref": "fddcffc",
-   "repo": "akst-service",
-   "sha": "d2d18ea834f6"
-  },
-  "knowledge/communication/task-manager.md#AkstService.java:62-67@137": {
-   "card": "knowledge/communication/task-manager.md",
-   "line": 62,
-   "path": "src/main/java/com/e5/akst/core/service/AkstService.java",
-   "ref": "fddcffc",
-   "repo": "akst-service",
-   "sha": "66630e952af7"
-  },
-  "knowledge/communication/task-manager.md#build.gradle:26@156": {
-   "card": "knowledge/communication/task-manager.md",
-   "line": 26,
+   "line": 105,
    "path": "build.gradle",
    "ref": "fddcffc",
    "repo": "akst-service",
-   "sha": "da39a3ee5e6b"
+   "sha": "e5401aee9a08"
   },
-  "knowledge/communication/task-manager.md#service/AkstService.java:107-108@102": {
+  "knowledge/communication/task-manager.md#build.gradle:105@67": {
    "card": "knowledge/communication/task-manager.md",
-   "line": 107,
-   "path": "src/main/java/com/e5/akst/core/service/AkstService.java",
+   "line": 105,
+   "path": "build.gradle",
    "ref": "fddcffc",
    "repo": "akst-service",
-   "sha": "da39a3ee5e6b"
+   "sha": "e5401aee9a08"
   },
-  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/model/Task.java:28-64@107": {
+  "knowledge/communication/task-manager.md#build.gradle:17@67": {
    "card": "knowledge/communication/task-manager.md",
-   "line": 28,
+   "line": 17,
+   "path": "build.gradle",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "33eb0a3387ee"
+  },
+  "knowledge/communication/task-manager.md#build.gradle:21-53@36": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 21,
+   "path": "build.gradle",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "d7402254d71e"
+  },
+  "knowledge/communication/task-manager.md#build.gradle:2@67": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 2,
+   "path": "build.gradle",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "84f885bc921b"
+  },
+  "knowledge/communication/task-manager.md#build.gradle:94@105": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 94,
+   "path": "build.gradle",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "83be9e794815"
+  },
+  "knowledge/communication/task-manager.md#build.gradle:94@33": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 94,
+   "path": "build.gradle",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "83be9e794815"
+  },
+  "knowledge/communication/task-manager.md#build.gradle:9@31": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 9,
+   "path": "build.gradle",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "7b5d4ec906ee"
+  },
+  "knowledge/communication/task-manager.md#deployment-configs/dev-config.yaml:1@65": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 1,
+   "path": "deployment-configs/dev-config.yaml",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "dde7591e3416"
+  },
+  "knowledge/communication/task-manager.md#deployment-configs/prod-config.yaml:1@65": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 1,
+   "path": "deployment-configs/prod-config.yaml",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "dde7591e3416"
+  },
+  "knowledge/communication/task-manager.md#deployment-configs/qa-config.yaml:11-17@167": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 11,
+   "path": "deployment-configs/qa-config.yaml",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "858bd63b8621"
+  },
+  "knowledge/communication/task-manager.md#deployment-configs/qa-config.yaml:1@65": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 1,
+   "path": "deployment-configs/qa-config.yaml",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "dde7591e3416"
+  },
+  "knowledge/communication/task-manager.md#deployment-configs/test-config.yaml:1@65": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 1,
+   "path": "deployment-configs/test-config.yaml",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "dde7591e3416"
+  },
+  "knowledge/communication/task-manager.md#platform-core/src/main/java/com/e5/platform/core/akst/model/TaskStatus.java:4@186": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 4,
+   "path": "src/main/java/com/e5/platform/core/akst/model/TaskStatus.java",
+   "ref": "f482b85a",
+   "repo": "platform-core",
+   "sha": "6c7af3d91983"
+  },
+  "knowledge/communication/task-manager.md#platform-core/src/main/java/com/e5/platform/core/akst/model/TaskStatus.java:4@46": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 4,
+   "path": "src/main/java/com/e5/platform/core/akst/model/TaskStatus.java",
+   "ref": "f482b85a",
+   "repo": "platform-core",
+   "sha": "6c7af3d91983"
+  },
+  "knowledge/communication/task-manager.md#platform-core/src/main/java/com/e5/platform/core/akst/routing/RoutingTable.java:9@45": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 9,
+   "path": "src/main/java/com/e5/platform/core/akst/routing/RoutingTable.java",
+   "ref": "f482b85a",
+   "repo": "platform-core",
+   "sha": "6d34e677ec78"
+  },
+  "knowledge/communication/task-manager.md#platform-core/src/main/java/com/e5/platform/core/akst/routing/RoutingTableFactory.java:29-30@184": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 29,
+   "path": "src/main/java/com/e5/platform/core/akst/routing/RoutingTableFactory.java",
+   "ref": "f482b85a",
+   "repo": "platform-core",
+   "sha": "af923239d7e6"
+  },
+  "knowledge/communication/task-manager.md#platform-core/src/main/proto/task.proto:14@188": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 14,
+   "path": "src/main/proto/task.proto",
+   "ref": "f482b85a",
+   "repo": "platform-core",
+   "sha": "fa9f39a65512"
+  },
+  "knowledge/communication/task-manager.md#platform-core/src/main/proto/task.proto:4@38": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 4,
+   "path": "src/main/proto/task.proto",
+   "ref": "f482b85a",
+   "repo": "platform-core",
+   "sha": "989b9234452f"
+  },
+  "knowledge/communication/task-manager.md#platform-core/src/main/proto/task.proto:77-80@187": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 77,
+   "path": "src/main/proto/task.proto",
+   "ref": "f482b85a",
+   "repo": "platform-core",
+   "sha": "94c2ca88c225"
+  },
+  "knowledge/communication/task-manager.md#platform-core/src/main/proto/task.proto:77-80@47": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 77,
+   "path": "src/main/proto/task.proto",
+   "ref": "f482b85a",
+   "repo": "platform-core",
+   "sha": "94c2ca88c225"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/config/AkstConfig.java:13-17@169": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 13,
+   "path": "src/main/java/com/e5/akst/core/config/AkstConfig.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "d42c63ca049b"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/config/ConfigsLoader.java:62-80@166": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 62,
+   "path": "src/main/java/com/e5/akst/core/config/ConfigsLoader.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "4b6f856cf3ff"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/config/ConfigsLoader.java:78-80@185": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 78,
+   "path": "src/main/java/com/e5/akst/core/config/ConfigsLoader.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "59129ed00934"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/config/RoutingTableConfig.java:16-17@211": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 16,
+   "path": "src/main/java/com/e5/akst/core/config/RoutingTableConfig.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "1ecad340166a"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/config/RoutingTableConfig.java:16-26@100": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 16,
+   "path": "src/main/java/com/e5/akst/core/config/RoutingTableConfig.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "1ecad340166a"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/config/RoutingTableConfig.java:16-26@170": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 16,
+   "path": "src/main/java/com/e5/akst/core/config/RoutingTableConfig.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "1ecad340166a"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/metrics/MetricEventEmitter.java:12-18@152": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 12,
+   "path": "src/main/java/com/e5/akst/core/metrics/MetricEventEmitter.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "5203d70aac95"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/model/Task.java:29-35@158": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 29,
    "path": "src/main/java/com/e5/akst/core/model/Task.java",
    "ref": "fddcffc",
    "repo": "akst-service",
-   "sha": "a4afc238b38b"
+   "sha": "5fd7eea6b346"
   },
-  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/model/TaskStatus.java:3-5@152": {
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/model/Task.java:51-55@159": {
    "card": "knowledge/communication/task-manager.md",
-   "line": 3,
+   "line": 51,
+   "path": "src/main/java/com/e5/akst/core/model/Task.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "edfd64a3d831"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/model/Task.java:69-70@160": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 69,
+   "path": "src/main/java/com/e5/akst/core/model/Task.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "3202c7ff096d"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/model/Task.java:72-74@161": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 72,
+   "path": "src/main/java/com/e5/akst/core/model/Task.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "d2e879ec5fc1"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/model/TaskStatus.java:4@186": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 4,
    "path": "src/main/java/com/e5/akst/core/model/TaskStatus.java",
    "ref": "fddcffc",
    "repo": "akst-service",
-   "sha": "a409875bd7d9"
+   "sha": "504ad56109f9"
   },
-  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstGRPCServer.java:44@93": {
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/model/TaskStatus.java:4@46": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 4,
+   "path": "src/main/java/com/e5/akst/core/model/TaskStatus.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "504ad56109f9"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/RouteFailureNotifier.java:45-47@203": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 45,
+   "path": "src/main/java/com/e5/akst/core/routing/RouteFailureNotifier.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "daba91dbba08"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/RouteFailureNotifier.java:48-61@149": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 48,
+   "path": "src/main/java/com/e5/akst/core/routing/RouteFailureNotifier.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "334d26eceee2"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/RouteFailureNotifier.java:49-53@201": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 49,
+   "path": "src/main/java/com/e5/akst/core/routing/RouteFailureNotifier.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "b7df2d927030"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/RouteFailureNotifier.java:65-73@150": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 65,
+   "path": "src/main/java/com/e5/akst/core/routing/RouteFailureNotifier.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "b411bcb15512"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/TaskEventForwarder.java:40@147": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 40,
+   "path": "src/main/java/com/e5/akst/core/routing/TaskEventForwarder.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "905974058384"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/TaskRoutingDecision.java:25-63@230": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 25,
+   "path": "src/main/java/com/e5/akst/core/routing/TaskRoutingDecision.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "d9eb7f02e69e"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/TaskRoutingDecision.java:32-34@120": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 32,
+   "path": "src/main/java/com/e5/akst/core/routing/TaskRoutingDecision.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "0bd48bdc0cb8"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/TaskRoutingDecision.java:36-41@122": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 36,
+   "path": "src/main/java/com/e5/akst/core/routing/TaskRoutingDecision.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "eabe78e3cc50"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/TaskRoutingDecision.java:50-57@129": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 50,
+   "path": "src/main/java/com/e5/akst/core/routing/TaskRoutingDecision.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "93365510b5cc"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/TaskRoutingDecision.java:58-62@127": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 58,
+   "path": "src/main/java/com/e5/akst/core/routing/TaskRoutingDecision.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "46661dd7c473"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/TaskRoutingDecision.java:69-76@124": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 69,
+   "path": "src/main/java/com/e5/akst/core/routing/TaskRoutingDecision.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "0831c83462c3"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/TaskRoutingEndpoints.java:58-73@143": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 58,
+   "path": "src/main/java/com/e5/akst/core/routing/TaskRoutingEndpoints.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "499093419b4e"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/TaskRoutingEndpoints.java:58@193": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 58,
+   "path": "src/main/java/com/e5/akst/core/routing/TaskRoutingEndpoints.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "499093419b4e"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/adapter/CachedTaskRouteClient.java:19-20@205": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 19,
+   "path": "src/main/java/com/e5/akst/core/routing/adapter/CachedTaskRouteClient.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "eb5cfa8cc94b"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/adapter/CachedTaskRouteClient.java:41@206": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 41,
+   "path": "src/main/java/com/e5/akst/core/routing/adapter/CachedTaskRouteClient.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "bd63761a97d3"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/adapter/CachedTaskRouteClient.java:61-75@156": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 61,
+   "path": "src/main/java/com/e5/akst/core/routing/adapter/CachedTaskRouteClient.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "3f649202c93c"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/adapter/CachedTaskRouteClient.java:61-75@184": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 61,
+   "path": "src/main/java/com/e5/akst/core/routing/adapter/CachedTaskRouteClient.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "3f649202c93c"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/adapter/CachedTaskRouteClient.java:63-68@207": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 63,
+   "path": "src/main/java/com/e5/akst/core/routing/adapter/CachedTaskRouteClient.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "8ec203a40174"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/adapter/DmsGrpcTaskRouteAdapter.java:39@155": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 39,
+   "path": "src/main/java/com/e5/akst/core/routing/adapter/DmsGrpcTaskRouteAdapter.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "bb641a6baeb9"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/adapter/DmsGrpcTaskRouteAdapter.java:39@45": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 39,
+   "path": "src/main/java/com/e5/akst/core/routing/adapter/DmsGrpcTaskRouteAdapter.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "bb641a6baeb9"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/adapter/DmsGrpcTaskRouteAdapter.java:44-52@199": {
    "card": "knowledge/communication/task-manager.md",
    "line": 44,
+   "path": "src/main/java/com/e5/akst/core/routing/adapter/DmsGrpcTaskRouteAdapter.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "2dec1a53d174"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/usecase/ResolveInboundRoutingUseCase.java:35-66@118": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 35,
+   "path": "src/main/java/com/e5/akst/core/routing/usecase/ResolveInboundRoutingUseCase.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "07a080e23b38"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/usecase/ResolveInboundRoutingUseCase.java:43-47@130": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 43,
+   "path": "src/main/java/com/e5/akst/core/routing/usecase/ResolveInboundRoutingUseCase.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "c30a3e884c8c"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/routing/usecase/ResolveInboundRoutingUseCase.java:60-64@131": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 60,
+   "path": "src/main/java/com/e5/akst/core/routing/usecase/ResolveInboundRoutingUseCase.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "ba2bfa6d14ae"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstGRPCServer.java:17-19@114": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 17,
    "path": "src/main/java/com/e5/akst/core/service/AkstGRPCServer.java",
    "ref": "fddcffc",
    "repo": "akst-service",
-   "sha": "e2c3880a0f94"
+   "sha": "60084bf6d612"
   },
-  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstService.java:13@148": {
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstGRPCServer.java:47@107": {
    "card": "knowledge/communication/task-manager.md",
-   "line": 13,
+   "line": 47,
+   "path": "src/main/java/com/e5/akst/core/service/AkstGRPCServer.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "55ff02c66fc9"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstInMemoryTaskStore.java:23@192": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 23,
+   "path": "src/main/java/com/e5/akst/core/service/AkstInMemoryTaskStore.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "d89c29ddc6b2"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstService.java:108-111@218": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 108,
    "path": "src/main/java/com/e5/akst/core/service/AkstService.java",
    "ref": "fddcffc",
    "repo": "akst-service",
-   "sha": "538e7bd2d2c9"
+   "sha": "defc19d5fe7b"
   },
-  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstService.java:31-86@154": {
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstService.java:118@152": {
    "card": "knowledge/communication/task-manager.md",
-   "line": 31,
+   "line": 118,
    "path": "src/main/java/com/e5/akst/core/service/AkstService.java",
    "ref": "fddcffc",
    "repo": "akst-service",
-   "sha": "97fa96f7ef87"
+   "sha": "eaf327e0a880"
   },
-  "knowledge/communication/task-manager.md#src/main/proto/task.proto:35-38@155": {
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstService.java:152-154@218": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 152,
+   "path": "src/main/java/com/e5/akst/core/service/AkstService.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "2892ba722458"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstService.java:168-171@214": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 168,
+   "path": "src/main/java/com/e5/akst/core/service/AkstService.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "cebf4eef8d5d"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstService.java:173-175@138": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 173,
+   "path": "src/main/java/com/e5/akst/core/service/AkstService.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "29c634bd2e65"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstService.java:17@223": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 17,
+   "path": "src/main/java/com/e5/akst/core/service/AkstService.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "58e696b21ce0"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstService.java:214-223@215": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 214,
+   "path": "src/main/java/com/e5/akst/core/service/AkstService.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "cebf4eef8d5d"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstService.java:225-229@138": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 225,
+   "path": "src/main/java/com/e5/akst/core/service/AkstService.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "f91566b7dd2a"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstService.java:257@136": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 257,
+   "path": "src/main/java/com/e5/akst/core/service/AkstService.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "da8bb8c3c99b"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstService.java:277-279@162": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 277,
+   "path": "src/main/java/com/e5/akst/core/service/AkstService.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "ee87e06211a9"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstService.java:288-293@145": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 288,
+   "path": "src/main/java/com/e5/akst/core/service/AkstService.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "d7330bef8e7d"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstService.java:54-66@133": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 54,
+   "path": "src/main/java/com/e5/akst/core/service/AkstService.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "7979d6b1013a"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstService.java:54-66@233": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 54,
+   "path": "src/main/java/com/e5/akst/core/service/AkstService.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "7979d6b1013a"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstService.java:59-62@191": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 59,
+   "path": "src/main/java/com/e5/akst/core/service/AkstService.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "994e2a9685d0"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstService.java:76-85@214": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 76,
+   "path": "src/main/java/com/e5/akst/core/service/AkstService.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "cebf4eef8d5d"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstServiceStarter.java:24@104": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 24,
+   "path": "src/main/java/com/e5/akst/core/service/AkstServiceStarter.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "27358a3933f5"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstServiceStarter.java:50-52@106": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 50,
+   "path": "src/main/java/com/e5/akst/core/service/AkstServiceStarter.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "5e102f3124e3"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstServiceStarter.java:57-61@225": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 57,
+   "path": "src/main/java/com/e5/akst/core/service/AkstServiceStarter.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "30f4e778aab9"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/AkstServiceStarter.java:68-70@107": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 68,
+   "path": "src/main/java/com/e5/akst/core/service/AkstServiceStarter.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "bacf467b9c9a"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/TaskActionHandler.java:56-58@142": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 56,
+   "path": "src/main/java/com/e5/akst/core/service/TaskActionHandler.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "600767d72fd2"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/TaskActionHandler.java:65-85@174": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 65,
+   "path": "src/main/java/com/e5/akst/core/service/TaskActionHandler.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "12e39e2ed32f"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/TaskActionHandler.java:65-85@229": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 65,
+   "path": "src/main/java/com/e5/akst/core/service/TaskActionHandler.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "12e39e2ed32f"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/TaskActionHandler.java:65-85@92": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 65,
+   "path": "src/main/java/com/e5/akst/core/service/TaskActionHandler.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "12e39e2ed32f"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/TaskActionHandler.java:86-88@197": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 86,
+   "path": "src/main/java/com/e5/akst/core/service/TaskActionHandler.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "dad04f5a05cf"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/TaskActionHandlerFactory.java:29-72@231": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 29,
+   "path": "src/main/java/com/e5/akst/core/service/TaskActionHandlerFactory.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "3c28acc4a581"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/TaskActionHandlerFactory.java:32-52@210": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 32,
+   "path": "src/main/java/com/e5/akst/core/service/TaskActionHandlerFactory.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "6656da8655db"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/TaskActionHandlerFactory.java:38-39@203": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 38,
+   "path": "src/main/java/com/e5/akst/core/service/TaskActionHandlerFactory.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "01320474e3e8"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/TaskActionHandlerFactory.java:54-58@154": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 54,
+   "path": "src/main/java/com/e5/akst/core/service/TaskActionHandlerFactory.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "9a8cfc8e1d70"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/TaskActionImpl.java:50@111": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 50,
+   "path": "src/main/java/com/e5/akst/core/service/TaskActionImpl.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "5dc16b9bd930"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/TaskActionWorker.java:19@113": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 19,
+   "path": "src/main/java/com/e5/akst/core/service/TaskActionWorker.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "f72f25274155"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/TaskIdentity.java:28-34@137": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 28,
+   "path": "src/main/java/com/e5/akst/core/service/TaskIdentity.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "df2fe5eb71e8"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/TaskIdentity.java:9-10@136": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 9,
+   "path": "src/main/java/com/e5/akst/core/service/TaskIdentity.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "bec27181d5f5"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/TaskServiceGrpcImpl.java:120-122@116": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 120,
+   "path": "src/main/java/com/e5/akst/core/service/TaskServiceGrpcImpl.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "b6126512a23b"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/TaskServiceGrpcImpl.java:23-25@116": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 23,
+   "path": "src/main/java/com/e5/akst/core/service/TaskServiceGrpcImpl.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "b6126512a23b"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/TaskServiceGrpcImpl.java:23-25@188": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 23,
+   "path": "src/main/java/com/e5/akst/core/service/TaskServiceGrpcImpl.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "b6126512a23b"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/microworker/BaseTaskHandler.java:23-24@143": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 23,
+   "path": "src/main/java/com/e5/akst/core/service/microworker/BaseTaskHandler.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "ec19f4a03566"
+  },
+  "knowledge/communication/task-manager.md#src/main/java/com/e5/akst/core/service/microworker/BaseTaskHandler.java:23-24@216": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 23,
+   "path": "src/main/java/com/e5/akst/core/service/microworker/BaseTaskHandler.java",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "ec19f4a03566"
+  },
+  "knowledge/communication/task-manager.md#src/main/proto/task.proto:14@188": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 14,
+   "path": "src/main/proto/task.proto",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "fa9f39a65512"
+  },
+  "knowledge/communication/task-manager.md#src/main/proto/task.proto:35-38@102": {
    "card": "knowledge/communication/task-manager.md",
    "line": 35,
    "path": "src/main/proto/task.proto",
@@ -1536,7 +2248,7 @@
    "repo": "akst-service",
    "sha": "89de874ece5c"
   },
-  "knowledge/communication/task-manager.md#src/main/proto/task.proto:35-38@99": {
+  "knowledge/communication/task-manager.md#src/main/proto/task.proto:35-38@187": {
    "card": "knowledge/communication/task-manager.md",
    "line": 35,
    "path": "src/main/proto/task.proto",
@@ -1544,13 +2256,61 @@
    "repo": "akst-service",
    "sha": "89de874ece5c"
   },
-  "knowledge/communication/task-manager.md#src/main/proto/task.proto:4@146": {
+  "knowledge/communication/task-manager.md#src/main/proto/task.proto:35-38@47": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 35,
+   "path": "src/main/proto/task.proto",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "89de874ece5c"
+  },
+  "knowledge/communication/task-manager.md#src/main/proto/task.proto:4@221": {
    "card": "knowledge/communication/task-manager.md",
    "line": 4,
    "path": "src/main/proto/task.proto",
    "ref": "fddcffc",
    "repo": "akst-service",
    "sha": "989b9234452f"
+  },
+  "knowledge/communication/task-manager.md#src/main/proto/task.proto:4@38": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 4,
+   "path": "src/main/proto/task.proto",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "989b9234452f"
+  },
+  "knowledge/communication/task-manager.md#src/main/proto/task_route.proto:28-31@45": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 28,
+   "path": "src/main/proto/task_route.proto",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "409d5ed8501c"
+  },
+  "knowledge/communication/task-manager.md#src/main/proto/task_route.proto:28-31@97": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 28,
+   "path": "src/main/proto/task_route.proto",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "409d5ed8501c"
+  },
+  "knowledge/communication/task-manager.md#src/main/proto/task_route.proto:3-5@234": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 3,
+   "path": "src/main/proto/task_route.proto",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "82fd96acbad0"
+  },
+  "knowledge/communication/task-manager.md#src/main/proto/task_route.proto:3-5@96": {
+   "card": "knowledge/communication/task-manager.md",
+   "line": 3,
+   "path": "src/main/proto/task_route.proto",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "82fd96acbad0"
   },
   "knowledge/communication/task-reader.md#DeploymentDetailsConfig.java:13-16@142": {
    "card": "knowledge/communication/task-reader.md",
@@ -3456,7 +4216,7 @@
    "repo": "audit-service",
    "sha": "342e4a03083a"
   },
-  "knowledge/reporting/audit-service.md#ArchiveService.java:139-142@36": {
+  "knowledge/reporting/audit-service.md#ArchiveService.java:139-142@37": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 139,
    "path": "src/main/java/com/healthcare/audit/service/ArchiveService.java",
@@ -3464,7 +4224,7 @@
    "repo": "audit-service",
    "sha": "dab28ee80cf5"
   },
-  "knowledge/reporting/audit-service.md#ArchiveService.java:35@48": {
+  "knowledge/reporting/audit-service.md#ArchiveService.java:35@49": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 35,
    "path": "src/main/java/com/healthcare/audit/service/ArchiveService.java",
@@ -3472,7 +4232,7 @@
    "repo": "audit-service",
    "sha": "48c3caf3d100"
   },
-  "knowledge/reporting/audit-service.md#ArchiveService.java:83-170@53": {
+  "knowledge/reporting/audit-service.md#ArchiveService.java:83-170@54": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 83,
    "path": "src/main/java/com/healthcare/audit/service/ArchiveService.java",
@@ -3480,7 +4240,7 @@
    "repo": "audit-service",
    "sha": "0b4672bbd19a"
   },
-  "knowledge/reporting/audit-service.md#ArchiveService.java:98-103@49": {
+  "knowledge/reporting/audit-service.md#ArchiveService.java:98-103@50": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 98,
    "path": "src/main/java/com/healthcare/audit/service/ArchiveService.java",
@@ -3488,7 +4248,7 @@
    "repo": "audit-service",
    "sha": "b32b2d7e5a47"
   },
-  "knowledge/reporting/audit-service.md#AuditEventDeadLetterRecoverer.java:116-127@46": {
+  "knowledge/reporting/audit-service.md#AuditEventDeadLetterRecoverer.java:116-127@47": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 116,
    "path": "src/main/java/com/healthcare/audit/consumer/AuditEventDeadLetterRecoverer.java",
@@ -3496,7 +4256,7 @@
    "repo": "audit-service",
    "sha": "6b81a3e8b322"
   },
-  "knowledge/reporting/audit-service.md#AuditEventDeadLetterRecoverer.java:39@36": {
+  "knowledge/reporting/audit-service.md#AuditEventDeadLetterRecoverer.java:39@37": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 39,
    "path": "src/main/java/com/healthcare/audit/consumer/AuditEventDeadLetterRecoverer.java",
@@ -3504,7 +4264,7 @@
    "repo": "audit-service",
    "sha": "87525a608513"
   },
-  "knowledge/reporting/audit-service.md#AuditMetricsImpl.java:24@47": {
+  "knowledge/reporting/audit-service.md#AuditMetricsImpl.java:24@48": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 24,
    "path": "src/main/java/com/healthcare/audit/metrics/AuditMetricsImpl.java",
@@ -3512,7 +4272,7 @@
    "repo": "audit-service",
    "sha": "43f7e4da4359"
   },
-  "knowledge/reporting/audit-service.md#CloudEventsAuditConsumer.java:143@45": {
+  "knowledge/reporting/audit-service.md#CloudEventsAuditConsumer.java:143@46": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 143,
    "path": "src/main/java/com/healthcare/audit/consumer/CloudEventsAuditConsumer.java",
@@ -3520,7 +4280,7 @@
    "repo": "audit-service",
    "sha": "81b8986c060e"
   },
-  "knowledge/reporting/audit-service.md#CloudEventsAuditConsumer.java:91@34": {
+  "knowledge/reporting/audit-service.md#CloudEventsAuditConsumer.java:91@35": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 91,
    "path": "src/main/java/com/healthcare/audit/consumer/CloudEventsAuditConsumer.java",
@@ -3528,7 +4288,7 @@
    "repo": "audit-service",
    "sha": "5532b32bb7cc"
   },
-  "knowledge/reporting/audit-service.md#CloudEventsAuditConsumer.java:95-163@53": {
+  "knowledge/reporting/audit-service.md#CloudEventsAuditConsumer.java:95-163@54": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 95,
    "path": "src/main/java/com/healthcare/audit/consumer/CloudEventsAuditConsumer.java",
@@ -3536,7 +4296,7 @@
    "repo": "audit-service",
    "sha": "ff17f6f11e84"
   },
-  "knowledge/reporting/audit-service.md#EventProcessingServiceImpl.java:52-88@53": {
+  "knowledge/reporting/audit-service.md#EventProcessingServiceImpl.java:52-88@54": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 52,
    "path": "src/main/java/com/healthcare/audit/service/impl/EventProcessingServiceImpl.java",
@@ -3544,7 +4304,7 @@
    "repo": "audit-service",
    "sha": "4fc896661771"
   },
-  "knowledge/reporting/audit-service.md#EventProcessingServiceImpl.java:65-69@47": {
+  "knowledge/reporting/audit-service.md#EventProcessingServiceImpl.java:65-69@48": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 65,
    "path": "src/main/java/com/healthcare/audit/service/impl/EventProcessingServiceImpl.java",
@@ -3552,7 +4312,7 @@
    "repo": "audit-service",
    "sha": "9aff1a67316e"
   },
-  "knowledge/reporting/audit-service.md#EventValidator.java:133@55": {
+  "knowledge/reporting/audit-service.md#EventValidator.java:133@56": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 133,
    "path": "src/main/java/com/healthcare/audit/service/validation/EventValidator.java",
@@ -3560,7 +4320,7 @@
    "repo": "audit-service",
    "sha": "39c8a4c03388"
   },
-  "knowledge/reporting/audit-service.md#EventValidator.java:38-64@53": {
+  "knowledge/reporting/audit-service.md#EventValidator.java:38-64@54": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 38,
    "path": "src/main/java/com/healthcare/audit/service/validation/EventValidator.java",
@@ -3568,7 +4328,7 @@
    "repo": "audit-service",
    "sha": "fc356f4edd11"
   },
-  "knowledge/reporting/audit-service.md#FreshDeskNotificationProperties.java:17@40": {
+  "knowledge/reporting/audit-service.md#FreshDeskNotificationProperties.java:17@41": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 17,
    "path": "src/main/java/com/healthcare/audit/config/FreshDeskNotificationProperties.java",
@@ -3576,7 +4336,7 @@
    "repo": "audit-service",
    "sha": "a5faa5efbb86"
   },
-  "knowledge/reporting/audit-service.md#FreshDeskNotifierConfig.java:109-122@50": {
+  "knowledge/reporting/audit-service.md#FreshDeskNotifierConfig.java:109-122@51": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 109,
    "path": "src/main/java/com/healthcare/audit/config/FreshDeskNotifierConfig.java",
@@ -3584,7 +4344,7 @@
    "repo": "audit-service",
    "sha": "98500f5aa69b"
   },
-  "knowledge/reporting/audit-service.md#FreshDeskNotifierConfig.java:42@36": {
+  "knowledge/reporting/audit-service.md#FreshDeskNotifierConfig.java:42@37": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 42,
    "path": "src/main/java/com/healthcare/audit/config/FreshDeskNotifierConfig.java",
@@ -3592,7 +4352,7 @@
    "repo": "audit-service",
    "sha": "00aa3ce572f6"
   },
-  "knowledge/reporting/audit-service.md#FreshDeskNotifierConfig.java:42@55": {
+  "knowledge/reporting/audit-service.md#FreshDeskNotifierConfig.java:42@56": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 42,
    "path": "src/main/java/com/healthcare/audit/config/FreshDeskNotifierConfig.java",
@@ -3600,7 +4360,7 @@
    "repo": "audit-service",
    "sha": "00aa3ce572f6"
   },
-  "knowledge/reporting/audit-service.md#HealthController.java:31@34": {
+  "knowledge/reporting/audit-service.md#HealthController.java:31@35": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 31,
    "path": "src/main/java/com/healthcare/audit/controller/HealthController.java",
@@ -3608,7 +4368,7 @@
    "repo": "audit-service",
    "sha": "9427d94d83f6"
   },
-  "knowledge/reporting/audit-service.md#KafkaErrorHandlerConfig.java:57-65@45": {
+  "knowledge/reporting/audit-service.md#KafkaErrorHandlerConfig.java:57-65@46": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 57,
    "path": "src/main/java/com/healthcare/audit/config/KafkaErrorHandlerConfig.java",
@@ -3616,7 +4376,7 @@
    "repo": "audit-service",
    "sha": "4f9134718c1c"
   },
-  "knowledge/reporting/audit-service.md#KafkaErrorHandlerConfig.java:70-104@53": {
+  "knowledge/reporting/audit-service.md#KafkaErrorHandlerConfig.java:70-104@54": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 70,
    "path": "src/main/java/com/healthcare/audit/config/KafkaErrorHandlerConfig.java",
@@ -3624,7 +4384,7 @@
    "repo": "audit-service",
    "sha": "4f9134718c1c"
   },
-  "knowledge/reporting/audit-service.md#KafkaTopicsConfig.java:27@40": {
+  "knowledge/reporting/audit-service.md#KafkaTopicsConfig.java:27@41": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 27,
    "path": "src/main/java/com/healthcare/audit/config/KafkaTopicsConfig.java",
@@ -3632,7 +4392,7 @@
    "repo": "audit-service",
    "sha": "b9176f4127ca"
   },
-  "knowledge/reporting/audit-service.md#PartitionRepository.java:26@40": {
+  "knowledge/reporting/audit-service.md#PartitionRepository.java:26@41": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 26,
    "path": "src/main/java/com/healthcare/audit/repository/PartitionRepository.java",
@@ -3640,7 +4400,7 @@
    "repo": "audit-service",
    "sha": "ce2cfbc90d60"
   },
-  "knowledge/reporting/audit-service.md#S3HealthIndicator.java:18@48": {
+  "knowledge/reporting/audit-service.md#S3HealthIndicator.java:18@49": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 18,
    "path": "src/main/java/com/healthcare/audit/health/S3HealthIndicator.java",
@@ -3648,7 +4408,7 @@
    "repo": "audit-service",
    "sha": "48c3caf3d100"
   },
-  "knowledge/reporting/audit-service.md#SecurityConfig.java:12-18@26": {
+  "knowledge/reporting/audit-service.md#SecurityConfig.java:12-18@27": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 12,
    "path": "src/main/java/com/healthcare/audit/config/SecurityConfig.java",
@@ -3656,7 +4416,7 @@
    "repo": "audit-service",
    "sha": "f832edc3f8da"
   },
-  "knowledge/reporting/audit-service.md#V1__init.sql:20-65@53": {
+  "knowledge/reporting/audit-service.md#V1__init.sql:20-65@54": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 20,
    "path": "src/main/resources/db/migration/V1__init.sql",
@@ -3664,7 +4424,7 @@
    "repo": "audit-service",
    "sha": "5e4dc14fc46a"
   },
-  "knowledge/reporting/audit-service.md#V1__init.sql:48@55": {
+  "knowledge/reporting/audit-service.md#V1__init.sql:48@56": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 48,
    "path": "src/main/resources/db/migration/V1__init.sql",
@@ -3672,7 +4432,7 @@
    "repo": "audit-service",
    "sha": "40ba9ac0e575"
   },
-  "knowledge/reporting/audit-service.md#application.yml:105@55": {
+  "knowledge/reporting/audit-service.md#application.yml:105@56": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 105,
    "path": "src/main/resources/application.yml",
@@ -3680,7 +4440,7 @@
    "repo": "audit-service",
    "sha": "6a07c9b3e394"
   },
-  "knowledge/reporting/audit-service.md#application.yml:129@48": {
+  "knowledge/reporting/audit-service.md#application.yml:129@49": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 129,
    "path": "src/main/resources/application.yml",
@@ -3688,7 +4448,7 @@
    "repo": "audit-service",
    "sha": "bbdba848c529"
   },
-  "knowledge/reporting/audit-service.md#application.yml:163@40": {
+  "knowledge/reporting/audit-service.md#application.yml:163@41": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 163,
    "path": "src/main/resources/application.yml",
@@ -3696,7 +4456,7 @@
    "repo": "audit-service",
    "sha": "18c9318a88fe"
   },
-  "knowledge/reporting/audit-service.md#application.yml:85@34": {
+  "knowledge/reporting/audit-service.md#application.yml:85@35": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 85,
    "path": "src/main/resources/application.yml",
@@ -3704,7 +4464,7 @@
    "repo": "audit-service",
    "sha": "f5473772f39e"
   },
-  "knowledge/reporting/audit-service.md#db/migration/V1__init.sql:20@38": {
+  "knowledge/reporting/audit-service.md#db/migration/V1__init.sql:20@39": {
    "card": "knowledge/reporting/audit-service.md",
    "line": 20,
    "path": "src/main/resources/db/migration/V1__init.sql",
@@ -5496,149 +6256,437 @@
    "repo": "devops-pipeline",
    "sha": "cf9b18dc8446"
   },
-  "knowledge/subsystems/deployment-mgmt.md#DeploymentManagementServiceImpl.java:113@107": {
+  "knowledge/subsystems/deployment-mgmt.md#Main.java:22@56": {
    "card": "knowledge/subsystems/deployment-mgmt.md",
-   "line": 113,
-   "path": "src/main/java/com/e5/deploymentservices/grpc/service/DeploymentManagementServiceImpl.java",
-   "ref": "f555f121",
+   "line": 22,
+   "path": "src/main/java/com/e5/deploymentservices/Main.java",
+   "ref": "eb31408f",
    "repo": "deployment-mgmt",
-   "sha": "ccdf8a4a03b2"
+   "sha": "27358a3933f5"
   },
-  "knowledge/subsystems/deployment-mgmt.md#DeploymentStateRepositoryImpl.java:23-24@98": {
+  "knowledge/subsystems/deployment-mgmt.md#Main.java:23-29@57": {
    "card": "knowledge/subsystems/deployment-mgmt.md",
    "line": 23,
-   "path": "src/main/java/com/e5/deploymentservices/data/repository/DeploymentStateRepositoryImpl.java",
-   "ref": "6536f6b",
+   "path": "src/main/java/com/e5/deploymentservices/Main.java",
+   "ref": "eb31408f",
    "repo": "deployment-mgmt",
-   "sha": "5e39adf5d340"
+   "sha": "95d1d8d0eebe"
   },
-  "knowledge/subsystems/deployment-mgmt.md#HealthServiceImpl.java:10@95": {
+  "knowledge/subsystems/deployment-mgmt.md#Main.java:24-25@123": {
    "card": "knowledge/subsystems/deployment-mgmt.md",
-   "line": 10,
-   "path": "src/main/java/com/e5/deploymentservices/grpc/service/HealthServiceImpl.java",
-   "ref": "6536f6b",
+   "line": 24,
+   "path": "src/main/java/com/e5/deploymentservices/Main.java",
+   "ref": "eb31408f",
    "repo": "deployment-mgmt",
-   "sha": "b8344545e3f7"
+   "sha": "ba106b1a59a3"
   },
-  "knowledge/subsystems/deployment-mgmt.md#HibernateUtil.java:41-49@54": {
+  "knowledge/subsystems/deployment-mgmt.md#Main.java:27-29@44": {
    "card": "knowledge/subsystems/deployment-mgmt.md",
-   "line": 41,
-   "path": "src/main/java/com/e5/deploymentservices/utils/HibernateUtil.java",
-   "ref": "6536f6b",
+   "line": 27,
+   "path": "src/main/java/com/e5/deploymentservices/Main.java",
+   "ref": "eb31408f",
    "repo": "deployment-mgmt",
-   "sha": "76c500f1f863"
+   "sha": "c877efe66f9e"
   },
-  "knowledge/subsystems/deployment-mgmt.md#HibernateUtil.java:41-49@84": {
+  "knowledge/subsystems/deployment-mgmt.md#Main.java:28-29@135": {
    "card": "knowledge/subsystems/deployment-mgmt.md",
-   "line": 41,
-   "path": "src/main/java/com/e5/deploymentservices/utils/HibernateUtil.java",
-   "ref": "6536f6b",
+   "line": 28,
+   "path": "src/main/java/com/e5/deploymentservices/Main.java",
+   "ref": "eb31408f",
    "repo": "deployment-mgmt",
-   "sha": "76c500f1f863"
+   "sha": "33ce79430581"
   },
-  "knowledge/subsystems/deployment-mgmt.md#HibernateUtil.java:61-109@135": {
+  "knowledge/subsystems/deployment-mgmt.md#Main.java:42@61": {
    "card": "knowledge/subsystems/deployment-mgmt.md",
-   "line": 61,
-   "path": "src/main/java/com/e5/deploymentservices/utils/HibernateUtil.java",
-   "ref": "6536f6b",
+   "line": 42,
+   "path": "src/main/java/com/e5/deploymentservices/Main.java",
+   "ref": "eb31408f",
    "repo": "deployment-mgmt",
-   "sha": "b32b2d7e5a47"
+   "sha": "4e169bc32da4"
   },
-  "knowledge/subsystems/deployment-mgmt.md#Main.java:17@42": {
+  "knowledge/subsystems/deployment-mgmt.md#Main.java:43-45@59": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 43,
+   "path": "src/main/java/com/e5/deploymentservices/Main.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "abd19f548842"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#Main.java:43-45@70": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 43,
+   "path": "src/main/java/com/e5/deploymentservices/Main.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "abd19f548842"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#Main.java:78-88@73": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 78,
+   "path": "src/main/java/com/e5/deploymentservices/Main.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "d0fc86933bc4"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#Main.java:92@122": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 92,
+   "path": "src/main/java/com/e5/deploymentservices/Main.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "256b4b1d6d70"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#akst-service/src/main/proto/task_route.proto:3-5@186": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 3,
+   "path": "src/main/proto/task_route.proto",
+   "ref": "fddcffc",
+   "repo": "akst-service",
+   "sha": "82fd96acbad0"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#build.gradle:44-76@47": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 44,
+   "path": "build.gradle",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "55d1653c3e54"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#data/entity/TaskRouteEntity.java:21@93": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 21,
+   "path": "src/main/java/com/e5/deploymentservices/data/entity/TaskRouteEntity.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "293dd8273eaf"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#data/entity/WebhookEntity.java:17@52": {
    "card": "knowledge/subsystems/deployment-mgmt.md",
    "line": 17,
-   "path": "src/main/java/com/e5/deploymentservices/Main.java",
-   "ref": "6536f6b",
+   "path": "src/main/java/com/e5/deploymentservices/data/entity/WebhookEntity.java",
+   "ref": "eb31408f",
    "repo": "deployment-mgmt",
-   "sha": "da39a3ee5e6b"
+   "sha": "84d4be721d53"
   },
-  "knowledge/subsystems/deployment-mgmt.md#Main.java:19-20@93": {
-   "card": "knowledge/subsystems/deployment-mgmt.md",
-   "line": 19,
-   "path": "src/main/java/com/e5/deploymentservices/Main.java",
-   "ref": "6536f6b",
-   "repo": "deployment-mgmt",
-   "sha": "da39a3ee5e6b"
-  },
-  "knowledge/subsystems/deployment-mgmt.md#Main.java:39-45@43": {
-   "card": "knowledge/subsystems/deployment-mgmt.md",
-   "line": 39,
-   "path": "src/main/java/com/e5/deploymentservices/Main.java",
-   "ref": "6536f6b",
-   "repo": "deployment-mgmt",
-   "sha": "c2b7df6201fd"
-  },
-  "knowledge/subsystems/deployment-mgmt.md#Main.java:70-86@54": {
-   "card": "knowledge/subsystems/deployment-mgmt.md",
-   "line": 70,
-   "path": "src/main/java/com/e5/deploymentservices/Main.java",
-   "ref": "6536f6b",
-   "repo": "deployment-mgmt",
-   "sha": "124882db579e"
-  },
-  "knowledge/subsystems/deployment-mgmt.md#Main.java:84@92": {
-   "card": "knowledge/subsystems/deployment-mgmt.md",
-   "line": 84,
-   "path": "src/main/java/com/e5/deploymentservices/Main.java",
-   "ref": "6536f6b",
-   "repo": "deployment-mgmt",
-   "sha": "b42fb4eb3c52"
-  },
-  "knowledge/subsystems/deployment-mgmt.md#WorkflowOpsStateEntity.java:46-48@111": {
+  "knowledge/subsystems/deployment-mgmt.md#data/entity/WorkflowOpsStateEntity.java:46-48@155": {
    "card": "knowledge/subsystems/deployment-mgmt.md",
    "line": 46,
    "path": "src/main/java/com/e5/deploymentservices/data/entity/WorkflowOpsStateEntity.java",
-   "ref": "6536f6b",
+   "ref": "eb31408f",
    "repo": "deployment-mgmt",
    "sha": "e7e1acbde6a5"
   },
-  "knowledge/subsystems/deployment-mgmt.md#data/repository/DeploymentStateRepositoryImpl.java:23-24@123": {
+  "knowledge/subsystems/deployment-mgmt.md#data/repository/DeploymentStateRepositoryImpl.java:29-30@129": {
    "card": "knowledge/subsystems/deployment-mgmt.md",
-   "line": 23,
+   "line": 29,
    "path": "src/main/java/com/e5/deploymentservices/data/repository/DeploymentStateRepositoryImpl.java",
-   "ref": "6536f6b",
+   "ref": "eb31408f",
    "repo": "deployment-mgmt",
-   "sha": "5e39adf5d340"
+   "sha": "41ddc135fd02"
   },
-  "knowledge/subsystems/deployment-mgmt.md#deployment_management.proto:315-316@49": {
+  "knowledge/subsystems/deployment-mgmt.md#data/repository/DeploymentStateRepositoryImpl.java:29-30@169": {
    "card": "knowledge/subsystems/deployment-mgmt.md",
-   "line": 315,
-   "path": "src/main/proto/deployment_management.proto",
-   "ref": "f555f121",
+   "line": 29,
+   "path": "src/main/java/com/e5/deploymentservices/data/repository/DeploymentStateRepositoryImpl.java",
+   "ref": "eb31408f",
    "repo": "deployment-mgmt",
-   "sha": "ef43a510e716"
+   "sha": "41ddc135fd02"
   },
-  "knowledge/subsystems/deployment-mgmt.md#grpc/service/DeploymentManagementServiceImpl.java:27-1158@116": {
+  "knowledge/subsystems/deployment-mgmt.md#data/repository/DssSubscriptionRepositoryImpl.java:194@91": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 194,
+   "path": "src/main/java/com/e5/deploymentservices/data/repository/DssSubscriptionRepositoryImpl.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "da39a3ee5e6b"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#data/repository/DssSubscriptionRepositoryImpl.java:238@91": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 238,
+   "path": "src/main/java/com/e5/deploymentservices/data/repository/DssSubscriptionRepositoryImpl.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "41a5cdfaa22c"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#deployment-configs/qa-config.yaml:14-25@106": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 14,
+   "path": "deployment-configs/qa-config.yaml",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "79c6b1022eb7"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#deployment-configs/qa-config.yaml:20-21@109": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 20,
+   "path": "deployment-configs/qa-config.yaml",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "43f3bb650d65"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#deployment-configs/qa-config.yaml:46-54@140": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 46,
+   "path": "deployment-configs/qa-config.yaml",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "05cf8d9f3e8c"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#domain/usecase/SaveWorkflowManagerRunStatusUseCase.java:21-23@147": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 21,
+   "path": "src/main/java/com/e5/deploymentservices/domain/usecase/SaveWorkflowManagerRunStatusUseCase.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "9eb0440493df"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#grpc/handler/GrpcRequestHandler.java:26-43@163": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 26,
+   "path": "src/main/java/com/e5/deploymentservices/grpc/handler/GrpcRequestHandler.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "17aca3192cbe"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#grpc/service/DeploymentManagementServiceImpl.java:113@152": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 113,
+   "path": "src/main/java/com/e5/deploymentservices/grpc/service/DeploymentManagementServiceImpl.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "ccdf8a4a03b2"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#grpc/service/DeploymentManagementServiceImpl.java:27-1645@161": {
    "card": "knowledge/subsystems/deployment-mgmt.md",
    "line": 27,
    "path": "src/main/java/com/e5/deploymentservices/grpc/service/DeploymentManagementServiceImpl.java",
-   "ref": "f555f121",
+   "ref": "eb31408f",
    "repo": "deployment-mgmt",
    "sha": "22cc04a15ccd"
   },
-  "knowledge/subsystems/deployment-mgmt.md#scheduler/task/BaseTask.java:23-25@122": {
+  "knowledge/subsystems/deployment-mgmt.md#grpc/service/DeploymentManagementServiceImpl.java:781-808@95": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 781,
+   "path": "src/main/java/com/e5/deploymentservices/grpc/service/DeploymentManagementServiceImpl.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "1242cdc2984c"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#grpc/service/HealthServiceImpl.java:10@124": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 10,
+   "path": "src/main/java/com/e5/deploymentservices/grpc/service/HealthServiceImpl.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "b8344545e3f7"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#grpc/service/HealthServiceImpl.java:26@126": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 26,
+   "path": "src/main/java/com/e5/deploymentservices/grpc/service/HealthServiceImpl.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "65319d2496c6"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#scheduler/task/BaseTask.java:32@167": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 32,
+   "path": "src/main/java/com/e5/deploymentservices/scheduler/task/BaseTask.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "d00ec313bff2"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#scheduler/task/DailySchedulerTask.java:30-34@44": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 30,
+   "path": "src/main/java/com/e5/deploymentservices/scheduler/task/DailySchedulerTask.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "9a7628994275"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#scheduler/task/MetricComputationSchedulerTask.java:23@136": {
    "card": "knowledge/subsystems/deployment-mgmt.md",
    "line": 23,
-   "path": "src/main/java/com/e5/deploymentservices/scheduler/task/BaseTask.java",
-   "ref": "6536f6b",
+   "path": "src/main/java/com/e5/deploymentservices/scheduler/task/MetricComputationSchedulerTask.java",
+   "ref": "eb31408f",
    "repo": "deployment-mgmt",
-   "sha": "8b7d049dd2b8"
+   "sha": "5c1c24abb234"
   },
-  "knowledge/subsystems/deployment-mgmt.md#src/main/proto/deployment_management.proto:2335-2516@115": {
+  "knowledge/subsystems/deployment-mgmt.md#scheduler/task/MetricPurgeSchedulerTask.java:23@137": {
    "card": "knowledge/subsystems/deployment-mgmt.md",
-   "line": 2335,
+   "line": 23,
+   "path": "src/main/java/com/e5/deploymentservices/scheduler/task/MetricPurgeSchedulerTask.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "e326f08232db"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#src/main/proto/deployment_management.proto:2344@159": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 2344,
    "path": "src/main/proto/deployment_management.proto",
-   "ref": "f555f121",
+   "ref": "eb31408f",
    "repo": "deployment-mgmt",
-   "sha": "46892dbd13ff"
+   "sha": "407729ec385f"
   },
-  "knowledge/subsystems/deployment-mgmt.md#utils/HibernateUtil.java:61-109@118": {
+  "knowledge/subsystems/deployment-mgmt.md#src/main/proto/deployment_management.proto:2344@63": {
    "card": "knowledge/subsystems/deployment-mgmt.md",
-   "line": 61,
-   "path": "src/main/java/com/e5/deploymentservices/utils/HibernateUtil.java",
-   "ref": "6536f6b",
+   "line": 2344,
+   "path": "src/main/proto/deployment_management.proto",
+   "ref": "eb31408f",
    "repo": "deployment-mgmt",
-   "sha": "b32b2d7e5a47"
+   "sha": "407729ec385f"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#src/main/proto/deployment_management.proto:2361@150": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 2361,
+   "path": "src/main/proto/deployment_management.proto",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "dee97af47a59"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#src/main/proto/deployment_management.proto:2433-2434@151": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 2433,
+   "path": "src/main/proto/deployment_management.proto",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "ac48efb676ca"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#src/main/proto/deployment_management.proto:315-316@68": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 315,
+   "path": "src/main/proto/deployment_management.proto",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "ef43a510e716"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#src/main/proto/deployment_management.proto:318-320@69": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 318,
+   "path": "src/main/proto/deployment_management.proto",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "0e04a842922b"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#utils/EnvUtil.java:6-14@101": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 6,
+   "path": "src/main/java/com/e5/deploymentservices/utils/EnvUtil.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "abee548b7d2d"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#utils/EnvUtil.java:9-13@141": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 9,
+   "path": "src/main/java/com/e5/deploymentservices/utils/EnvUtil.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "e5e727c0c572"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#utils/HibernateSessionUtil.java:37-70@145": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 37,
+   "path": "src/main/java/com/e5/deploymentservices/utils/HibernateSessionUtil.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "bfa1c9e412f8"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#utils/HibernateSessionUtil.java:80-96@145": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 80,
+   "path": "src/main/java/com/e5/deploymentservices/utils/HibernateSessionUtil.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "19921dd85981"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#utils/HibernateUtil.java:220-276@164": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 220,
+   "path": "src/main/java/com/e5/deploymentservices/utils/HibernateUtil.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "d5533d656b53"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#utils/HibernateUtil.java:220-276@181": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 220,
+   "path": "src/main/java/com/e5/deploymentservices/utils/HibernateUtil.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "d5533d656b53"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#utils/HibernateUtil.java:220-276@38": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 220,
+   "path": "src/main/java/com/e5/deploymentservices/utils/HibernateUtil.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "d5533d656b53"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#utils/HibernateUtil.java:249@165": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 249,
+   "path": "src/main/java/com/e5/deploymentservices/utils/HibernateUtil.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "9ef249d6caae"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#utils/HibernateUtil.java:280@166": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 280,
+   "path": "src/main/java/com/e5/deploymentservices/utils/HibernateUtil.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "cf600028723e"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#utils/HibernateUtil.java:43-46@111": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 43,
+   "path": "src/main/java/com/e5/deploymentservices/utils/HibernateUtil.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "de1a29e78b1a"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#utils/HibernateUtil.java:43-46@73": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 43,
+   "path": "src/main/java/com/e5/deploymentservices/utils/HibernateUtil.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "de1a29e78b1a"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#utils/HibernateUtil.java:43-51@102": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 43,
+   "path": "src/main/java/com/e5/deploymentservices/utils/HibernateUtil.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "de1a29e78b1a"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#utils/HibernateUtil.java:47@39": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 47,
+   "path": "src/main/java/com/e5/deploymentservices/utils/HibernateUtil.java",
+   "ref": "eb31408f",
+   "repo": "deployment-mgmt",
+   "sha": "b0f1db57dc43"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#webhook-service/src/main/java/com/webhook/service/domain/destination/Destination.java:32@50": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 32,
+   "path": "src/main/java/com/webhook/service/domain/destination/Destination.java",
+   "ref": "4bb7a37",
+   "repo": "webhook-service",
+   "sha": "33bdd5e753b8"
+  },
+  "knowledge/subsystems/deployment-mgmt.md#webhook-service/src/main/java/com/webhook/service/domain/queue/WebhookQueue.java:19@51": {
+   "card": "knowledge/subsystems/deployment-mgmt.md",
+   "line": 19,
+   "path": "src/main/java/com/webhook/service/domain/queue/WebhookQueue.java",
+   "ref": "4bb7a37",
+   "repo": "webhook-service",
+   "sha": "02b3bac0f31e"
   },
   "knowledge/subsystems/dynamic-scaling.md#DssGrpcClient.java:113@148": {
    "card": "knowledge/subsystems/dynamic-scaling.md",

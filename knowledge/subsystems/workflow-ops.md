@@ -3,8 +3,8 @@ type: subsystem
 name: Workflow Ops
 repo: e5-platform-ss-workflow-ops
 repo_path: platform-whole-context/subsystem-workflow-interaction-support/workflow-ops
-branch: release/v1.7.4
-commit: eb9acd0
+branch: release/v1.7.6
+commit: 5e151c7
 language: python
 build: poetry
 deployment: workflow-ops
@@ -18,7 +18,7 @@ called_by: [ss-interface, monitoring-service, devops-pipeline]
 provenance: code
 verified: 2026-10-04
 deployed_in_qa: v1.6.3
-deployment_lag: release/v1.7.4 available, v1.6.3 running
+deployment_lag: release/v1.7.6 available, v1.6.3 running
 prose_reviewed_at_commit: b4751c3
 ---
 

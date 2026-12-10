@@ -1,0 +1,662 @@
+{
+ "harness": "/home/kavinraj-ubuntu/Proj/platform/Understandwebhoook/platform-whole-context/e5-harness",
+ "adapter": "v2",
+ "set": "held-out",
+ "questions": 50,
+ "facts_found": 107,
+ "facts_total": 154,
+ "approx_tokens_returned": 800876,
+ "by_category": {
+  "chain": [
+   31,
+   53
+  ],
+  "deploy": [
+   10,
+   15
+  ],
+  "locate": [
+   32,
+   39
+  ],
+  "surface": [
+   34,
+   47
+  ]
+ },
+ "by_component": {
+  "akst": [
+   1,
+   3
+  ],
+  "audit-service": [
+   4,
+   9
+  ],
+  "cds": [
+   6,
+   6
+  ],
+  "credential-monitor": [
+   0,
+   2
+  ],
+  "devops-pipeline": [
+   5,
+   6
+  ],
+  "dynamic-scaling": [
+   11,
+   14
+  ],
+  "event-processor": [
+   6,
+   6
+  ],
+  "event-store": [
+   4,
+   4
+  ],
+  "fb-worker": [
+   2,
+   4
+  ],
+  "interface": [
+   4,
+   4
+  ],
+  "monitoring-service": [
+   8,
+   10
+  ],
+  "non-rpa-worker-core": [
+   2,
+   2
+  ],
+  "rf-fb-worker-core": [
+   2,
+   2
+  ],
+  "state-service": [
+   0,
+   2
+  ],
+  "task-manager": [
+   7,
+   9
+  ],
+  "task-reader": [
+   3,
+   3
+  ],
+  "task-sdk-python": [
+   1,
+   3
+  ],
+  "ui-synthesizer": [
+   1,
+   2
+  ],
+  "variant-scaffolding": [
+   3,
+   4
+  ],
+  "webhook-service": [
+   7,
+   12
+  ],
+  "wf-aggregator": [
+   1,
+   1
+  ],
+  "wf-engine": [
+   1,
+   4
+  ],
+  "wf-trigger": [
+   2,
+   2
+  ],
+  "workflow-api": [
+   2,
+   6
+  ],
+  "workflow-config": [
+   1,
+   4
+  ],
+  "workflow-manager": [
+   13,
+   18
+  ],
+  "workflow-ops": [
+   10,
+   12
+  ]
+ },
+ "rows": [
+  {
+   "id": "ho-surface-01",
+   "category": "surface",
+   "component": "interface",
+   "found": 4,
+   "of": 4,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-surface-02",
+   "category": "surface",
+   "component": "workflow-manager",
+   "found": 4,
+   "of": 4,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-surface-03",
+   "category": "surface",
+   "component": "monitoring-service",
+   "found": 3,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "polls the task queue named monitoring_service_vq"
+   ]
+  },
+  {
+   "id": "ho-surface-04",
+   "category": "surface",
+   "component": "workflow-ops",
+   "found": 3,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "registers three gRPC services including PipelineOps and ToggleTrigger"
+   ]
+  },
+  {
+   "id": "ho-surface-05",
+   "category": "surface",
+   "component": "dynamic-scaling",
+   "found": 4,
+   "of": 4,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-surface-06",
+   "category": "surface",
+   "component": "cds",
+   "found": 4,
+   "of": 4,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-surface-07",
+   "category": "surface",
+   "component": "webhook-service",
+   "found": 2,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "delivery to the customer is an HTTP call",
+    "exhausted requests are published to a dead-letter topic"
+   ]
+  },
+  {
+   "id": "ho-surface-08",
+   "category": "surface",
+   "component": "event-processor",
+   "found": 4,
+   "of": 4,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-surface-09",
+   "category": "surface",
+   "component": "audit-service",
+   "found": 1,
+   "of": 3,
+   "errors": [],
+   "missed": [
+    "failed records go to a dead-letter topic",
+    "a scheduled job uploads partitions to S3 with object lock"
+   ]
+  },
+  {
+   "id": "ho-surface-10",
+   "category": "surface",
+   "component": "task-manager",
+   "found": 2,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "forwards a task event to the resolved Kafka topic",
+    "emits a metric per task"
+   ]
+  },
+  {
+   "id": "ho-surface-11",
+   "category": "surface",
+   "component": "fb-worker",
+   "found": 2,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "takes tasks through the Python task SDK handlers",
+    "patches its own pod annotation through the Kubernetes API"
+   ]
+  },
+  {
+   "id": "ho-surface-12",
+   "category": "surface",
+   "component": "wf-engine",
+   "found": 1,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "a launch action starts a new workflow",
+    "a pause or resume action toggles the app",
+    "terminate and soft terminate actions are both accepted"
+   ]
+  },
+  {
+   "id": "ho-chain-01",
+   "category": "chain",
+   "component": "workflow-manager",
+   "found": 2,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "the request is stored by deployment-mgmt in the workflow manager state table",
+    "the workflow library handles the Kafka event by toggling the app"
+   ]
+  },
+  {
+   "id": "ho-chain-02",
+   "category": "chain",
+   "component": "workflow-manager",
+   "found": 4,
+   "of": 4,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-chain-03",
+   "category": "chain",
+   "component": "workflow-manager",
+   "found": 1,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "the workflow manager routes that task name to its release handler",
+    "the handler re-sends a task to the task manager inbound topic, addressed to the pod's queue",
+    "the worker core answers a platform queue task with a completion event"
+   ]
+  },
+  {
+   "id": "ho-chain-04",
+   "category": "chain",
+   "component": "monitoring-service",
+   "found": 3,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "with lagging consumers it delegates a restart task that workflow-ops handles"
+   ]
+  },
+  {
+   "id": "ho-chain-05",
+   "category": "chain",
+   "component": "webhook-service",
+   "found": 2,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "workflow-api publishes a CloudEvent with its webhook producer",
+    "the producer topic comes from the webhook-service properties class"
+   ]
+  },
+  {
+   "id": "ho-chain-06",
+   "category": "chain",
+   "component": "dynamic-scaling",
+   "found": 2,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "task-reader publishes the workload to the topic held in its Kafka config",
+    "the request is saved by deployment-mgmt"
+   ]
+  },
+  {
+   "id": "ho-chain-07",
+   "category": "chain",
+   "component": "dynamic-scaling",
+   "found": 3,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "workflow-ops scales the deployment to zero"
+   ]
+  },
+  {
+   "id": "ho-chain-08",
+   "category": "chain",
+   "component": "event-store",
+   "found": 4,
+   "of": 4,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-chain-09",
+   "category": "chain",
+   "component": "audit-service",
+   "found": 1,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "webhook-service publishes with its audit producer, topic taken from the audit properties",
+    "the sender's topic property is bound from AUDIT_TOPIC",
+    "the record is stored in the events table of the audit schema"
+   ]
+  },
+  {
+   "id": "ho-chain-10",
+   "category": "chain",
+   "component": "task-manager",
+   "found": 3,
+   "of": 3,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-chain-11",
+   "category": "chain",
+   "component": "akst",
+   "found": 1,
+   "of": 3,
+   "errors": [],
+   "missed": [
+    "the RPC implementation delegates to the queue service",
+    "the state library builds the query in buildQuery"
+   ]
+  },
+  {
+   "id": "ho-chain-12",
+   "category": "chain",
+   "component": "task-sdk-python",
+   "found": 1,
+   "of": 3,
+   "errors": [],
+   "missed": [
+    "the handler loads a task through its client",
+    "the client makes the getTask call on the stub"
+   ]
+  },
+  {
+   "id": "ho-chain-13",
+   "category": "chain",
+   "component": "workflow-api",
+   "found": 1,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "interface resolves the mutation in its workflow controller",
+    "interface calls workflow-ops over gRPC",
+    "workflow-ops implements the RPC"
+   ]
+  },
+  {
+   "id": "ho-chain-14",
+   "category": "chain",
+   "component": "devops-pipeline",
+   "found": 3,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "deployment-mgmt serves that RPC with a use case"
+   ]
+  },
+  {
+   "id": "ho-deploy-01",
+   "category": "deploy",
+   "component": "workflow-ops",
+   "found": 3,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "protobuf stubs are compiled while the image is built"
+   ]
+  },
+  {
+   "id": "ho-deploy-02",
+   "category": "deploy",
+   "component": "task-reader",
+   "found": 3,
+   "of": 3,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-deploy-03",
+   "category": "deploy",
+   "component": "variant-scaffolding",
+   "found": 3,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "the deployment config generator sets a second variable for aggregator pods"
+   ]
+  },
+  {
+   "id": "ho-deploy-04",
+   "category": "deploy",
+   "component": "workflow-config",
+   "found": 1,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "one function loads and merges the layer directories in order",
+    "list entries are merged by a separate function",
+    "the layer file names are fixed"
+   ]
+  },
+  {
+   "id": "ho-locate-01",
+   "category": "locate",
+   "component": "rf-fb-worker-core",
+   "found": 2,
+   "of": 2,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-locate-02",
+   "category": "locate",
+   "component": "webhook-service",
+   "found": 1,
+   "of": 2,
+   "errors": [],
+   "missed": [
+    "the class that decides whether a host may be called"
+   ]
+  },
+  {
+   "id": "ho-locate-03",
+   "category": "locate",
+   "component": "workflow-manager",
+   "found": 2,
+   "of": 2,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-locate-04",
+   "category": "locate",
+   "component": "state-service",
+   "found": 0,
+   "of": 2,
+   "errors": [],
+   "missed": [
+    "the library that orders the dequeue",
+    "the class that builds the ordering"
+   ]
+  },
+  {
+   "id": "ho-locate-05",
+   "category": "locate",
+   "component": "monitoring-service",
+   "found": 2,
+   "of": 2,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-locate-06",
+   "category": "locate",
+   "component": "dynamic-scaling",
+   "found": 2,
+   "of": 2,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-locate-07",
+   "category": "locate",
+   "component": "cds",
+   "found": 2,
+   "of": 2,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-locate-08",
+   "category": "locate",
+   "component": "credential-monitor",
+   "found": 0,
+   "of": 2,
+   "errors": [],
+   "missed": [
+    "the subsystem that releases credentials of removed pods",
+    "the class that watches pod events"
+   ]
+  },
+  {
+   "id": "ho-locate-09",
+   "category": "locate",
+   "component": "audit-service",
+   "found": 2,
+   "of": 2,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-locate-10",
+   "category": "locate",
+   "component": "workflow-api",
+   "found": 1,
+   "of": 2,
+   "errors": [],
+   "missed": [
+    "the class where the payload is validated before submission"
+   ]
+  },
+  {
+   "id": "ho-locate-11",
+   "category": "locate",
+   "component": "wf-trigger",
+   "found": 2,
+   "of": 2,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-locate-12",
+   "category": "locate",
+   "component": "task-manager",
+   "found": 2,
+   "of": 2,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-locate-13",
+   "category": "locate",
+   "component": "workflow-ops",
+   "found": 2,
+   "of": 2,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-locate-14",
+   "category": "locate",
+   "component": "ui-synthesizer",
+   "found": 1,
+   "of": 2,
+   "errors": [],
+   "missed": [
+    "the controller that generates the image"
+   ]
+  },
+  {
+   "id": "ho-locate-15",
+   "category": "locate",
+   "component": "devops-pipeline",
+   "found": 2,
+   "of": 2,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-locate-16",
+   "category": "locate",
+   "component": "event-processor",
+   "found": 2,
+   "of": 2,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-locate-17",
+   "category": "locate",
+   "component": "wf-aggregator",
+   "found": 1,
+   "of": 1,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-locate-18",
+   "category": "locate",
+   "component": "workflow-ops",
+   "found": 2,
+   "of": 2,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-locate-19",
+   "category": "locate",
+   "component": "webhook-service",
+   "found": 2,
+   "of": 2,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "ho-locate-20",
+   "category": "locate",
+   "component": "non-rpa-worker-core",
+   "found": 2,
+   "of": 2,
+   "errors": [],
+   "missed": []
+  }
+ ]
+}

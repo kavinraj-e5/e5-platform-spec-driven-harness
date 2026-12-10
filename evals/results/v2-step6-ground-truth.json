@@ -1,0 +1,1429 @@
+{
+ "harness": "/home/kavinraj-ubuntu/Proj/platform/Understandwebhoook/platform-whole-context/e5-harness",
+ "adapter": "v2",
+ "set": "ground-truth",
+ "questions": 106,
+ "facts_found": 254,
+ "facts_total": 483,
+ "approx_tokens_returned": 1635409,
+ "by_category": {
+  "chain": [
+   103,
+   183
+  ],
+  "deploy": [
+   25,
+   89
+  ],
+  "surface": [
+   126,
+   211
+  ]
+ },
+ "by_component": {
+  "akst": [
+   26,
+   33
+  ],
+  "app-sdk": [
+   1,
+   4
+  ],
+  "audit-service": [
+   5,
+   10
+  ],
+  "cds": [
+   8,
+   10
+  ],
+  "credential-monitor": [
+   2,
+   4
+  ],
+  "deployment-mgmt": [
+   26,
+   39
+  ],
+  "devops-pipeline": [
+   5,
+   27
+  ],
+  "dynamic-scaling": [
+   11,
+   18
+  ],
+  "event-processor": [
+   15,
+   18
+  ],
+  "event-store": [
+   11,
+   12
+  ],
+  "eventstore-client-sdk": [
+   1,
+   3
+  ],
+  "fb-worker": [
+   4,
+   19
+  ],
+  "interface": [
+   11,
+   29
+  ],
+  "monitoring-service": [
+   5,
+   9
+  ],
+  "non-rpa-worker-core": [
+   1,
+   4
+  ],
+  "rpa-gateway": [
+   2,
+   5
+  ],
+  "state-service": [
+   1,
+   5
+  ],
+  "task-manager": [
+   30,
+   45
+  ],
+  "task-reader": [
+   9,
+   13
+  ],
+  "task-sdk-java": [
+   6,
+   12
+  ],
+  "task-sdk-python": [
+   2,
+   5
+  ],
+  "ui-synthesizer": [
+   1,
+   4
+  ],
+  "variant-scaffolding": [
+   2,
+   5
+  ],
+  "webhook-service": [
+   8,
+   10
+  ],
+  "wf-aggregator": [
+   2,
+   3
+  ],
+  "wf-engine": [
+   9,
+   14
+  ],
+  "wf-scaffolding": [
+   3,
+   5
+  ],
+  "wf-trigger": [
+   4,
+   4
+  ],
+  "wf-worker": [
+   5,
+   5
+  ],
+  "workflow-api": [
+   6,
+   23
+  ],
+  "workflow-config": [
+   0,
+   8
+  ],
+  "workflow-manager": [
+   16,
+   42
+  ],
+  "workflow-ops": [
+   16,
+   36
+  ]
+ },
+ "rows": [
+  {
+   "id": "tm-surface-01",
+   "category": "surface",
+   "component": "task-manager",
+   "found": 3,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the proto service TaskService has exactly getTask and isTaskAvailable, both taking TaskAvailableRequest",
+    "the gRPC port comes from the akstServicePort config key and the server registers TaskServiceGrpcImpl"
+   ]
+  },
+  {
+   "id": "tm-surface-02",
+   "category": "surface",
+   "component": "task-manager",
+   "found": 3,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "the consumer group id is derived from akst_cmdQ_group in TaskActionWorker"
+   ]
+  },
+  {
+   "id": "tm-surface-03",
+   "category": "surface",
+   "component": "task-manager",
+   "found": 5,
+   "of": 5,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "tm-surface-04",
+   "category": "surface",
+   "component": "task-manager",
+   "found": 2,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the three routing outcomes are PROCESS_VIA_AKST, FORWARD and ROUTE_NOT_FOUND",
+    "decideWithRoute processes locally only when the route target topic equals the local command topic, else forwards",
+    "lookups are cached by CachedTaskRouteClient with separate positive and negative TTLs"
+   ]
+  },
+  {
+   "id": "akst-surface-01",
+   "category": "surface",
+   "component": "akst",
+   "found": 4,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the AKST session factory is built over the com.e5.platform.core.akst.model package"
+   ]
+  },
+  {
+   "id": "akst-surface-02",
+   "category": "surface",
+   "component": "akst",
+   "found": 4,
+   "of": 4,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "akst-surface-03",
+   "category": "surface",
+   "component": "akst",
+   "found": 4,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the sweep interval is the taskExpirySweepIntervalInSeconds config key on AkstConfig"
+   ]
+  },
+  {
+   "id": "akst-surface-04",
+   "category": "surface",
+   "component": "akst",
+   "found": 5,
+   "of": 5,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "wf-engine-surface-01",
+   "category": "surface",
+   "component": "wf-engine",
+   "found": 2,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "under protocol v2 the callback handler is DelegationResponseInboundActionHandler",
+    "under protocol v1 the callback handler is FunctionBlockInboundActionHandlerV1",
+    "the engine also starts an AKST client poller built by AkstClientPollingRuntimeFactory"
+   ]
+  },
+  {
+   "id": "rpa-gateway-surface-01",
+   "category": "surface",
+   "component": "rpa-gateway",
+   "found": 2,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the role throws AKST_PROTOCOL_v2_PROVIDED when its task protocol is v2",
+    "it consumes the inboundEndpoint config key of RPAGatewayConfig through a TaskRouter",
+    "the consumer group is rpa_gateway_group, set in TaskEngine"
+   ]
+  },
+  {
+   "id": "wf-trigger-surface-01",
+   "category": "surface",
+   "component": "wf-trigger",
+   "found": 4,
+   "of": 4,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "wf-aggregator-surface-01",
+   "category": "surface",
+   "component": "wf-aggregator",
+   "found": 2,
+   "of": 3,
+   "errors": [],
+   "missed": [
+    "the aggregator class name is read from the AGGREGATOR_NAME environment variable"
+   ]
+  },
+  {
+   "id": "task-reader-surface-01",
+   "category": "surface",
+   "component": "task-reader",
+   "found": 4,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the gRPC target comes from the akstGrpc env config, mapped to GrpcConfig"
+   ]
+  },
+  {
+   "id": "task-sdk-java-surface-01",
+   "category": "surface",
+   "component": "task-sdk-java",
+   "found": 0,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "the Command enum includes TaskRouteNotFound and TaskExpired",
+    "the Command enum includes TaskHeartbeat and TaskCreationFailed",
+    "EndpointType is kafka, akst, http, uipath_queue",
+    "TaskProtocol is v1 or v2, and TaskEngine deserialises TaskTransport for v2 and TaskTransportV1 otherwise"
+   ]
+  },
+  {
+   "id": "state-service-surface-01",
+   "category": "surface",
+   "component": "state-service",
+   "found": 1,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the query is assembled in buildQuery, filtering on taskVQ, taskStatus and taskDeferTime",
+    "E5StateIterable.fetchAndUpdate locks the row with PESSIMISTIC_WRITE",
+    "E5StateService offers insertOne and updateOne",
+    "session factories are built by E5DBServiceInitializer.buildSessionFactory"
+   ]
+  },
+  {
+   "id": "task-sdk-python-surface-01",
+   "category": "surface",
+   "component": "task-sdk-python",
+   "found": 2,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "TaskClient.getTask calls the getTask RPC with a VirtualQueue request on a TaskServiceStub",
+    "gRPC retry is tuned by the GRPC_MAX_ATTEMPTS environment variable",
+    "a Kafka alternative, KafkaTaskHandler, polls with poll_inbound_topic"
+   ]
+  },
+  {
+   "id": "tm-chain-01",
+   "category": "chain",
+   "component": "task-manager",
+   "found": 4,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "BaseTaskHandler.accept sends the returned transport to endpointUri"
+   ]
+  },
+  {
+   "id": "tm-chain-02",
+   "category": "chain",
+   "component": "task-manager",
+   "found": 3,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "the dequeued row is set to PICKED with a picked time"
+   ]
+  },
+  {
+   "id": "tm-chain-03",
+   "category": "chain",
+   "component": "task-manager",
+   "found": 5,
+   "of": 5,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "tm-chain-04",
+   "category": "chain",
+   "component": "task-manager",
+   "found": 2,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "ResolveInboundRoutingUseCase looks the route up through GetTaskRouteUseCase",
+    "the DMS address is the dmsEndpoint key of the routingTable config",
+    "with no route RouteFailureNotifier replies to the initiator with TaskRouteNotFound"
+   ]
+  },
+  {
+   "id": "akst-chain-01",
+   "category": "chain",
+   "component": "akst",
+   "found": 4,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "TaskActionHandler.routeInbound gates the command with RoutingTable.resolveInbound"
+   ]
+  },
+  {
+   "id": "akst-chain-02",
+   "category": "chain",
+   "component": "akst",
+   "found": 3,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "the selected row is set to TaskStatus.PICKED with a picked time"
+   ]
+  },
+  {
+   "id": "akst-chain-03",
+   "category": "chain",
+   "component": "akst",
+   "found": 2,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "rejectUnlessCompletable discards a completion unless the task is PICKED and inside its execution time",
+    "a discarded completion is signalled by TaskNotCompletableException and gets no response",
+    "the completion is published by RoutingAwarePublisher using RoutingTable.resolveResponse"
+   ]
+  },
+  {
+   "id": "wf-worker-chain-01",
+   "category": "chain",
+   "component": "wf-worker",
+   "found": 5,
+   "of": 5,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "task-sdk-java-chain-01",
+   "category": "chain",
+   "component": "task-sdk-java",
+   "found": 3,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "getRoutingPaths picks the producer entry by taskType and resolves its source and destination endpoints",
+    "the send happens in routeTaskToKafka only when the destination type is EndpointType.kafka"
+   ]
+  },
+  {
+   "id": "wf-engine-chain-01",
+   "category": "chain",
+   "component": "wf-engine",
+   "found": 4,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the SDK's TaskEngine.initializeInboundEndpoints starts one KafkaWorker consumer on the InvokeFunctionBlock source endpoint"
+   ]
+  },
+  {
+   "id": "wf-engine-chain-02",
+   "category": "chain",
+   "component": "wf-engine",
+   "found": 3,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "the AkstClient is TaskSdkAkstClient, which wraps the SDK's GrpcAkstTaskClient"
+   ]
+  },
+  {
+   "id": "task-sdk-java-chain-02",
+   "category": "chain",
+   "component": "task-sdk-java",
+   "found": 3,
+   "of": 3,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "task-reader-chain-01",
+   "category": "chain",
+   "component": "task-reader",
+   "found": 4,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the workloads are wrapped in a ScalingEstimatorRequest and passed to sendTaskToKafka"
+   ]
+  },
+  {
+   "id": "wf-scaffolding-chain-01",
+   "category": "chain",
+   "component": "wf-scaffolding",
+   "found": 3,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "variant-scaffolding's App passes a SampleWorkflow instance to E5WorkflowEngine.forVariant",
+    "SampleWorkflow registers SampleDemoAggregator in registerAggregators"
+   ]
+  },
+  {
+   "id": "tm-deploy-01",
+   "category": "deploy",
+   "component": "task-manager",
+   "found": 2,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "the image tag is v1.3.5-RELEASE-AKST-25-09-2026-001",
+    "the QA node selector is allocationtags e5-subsystem-qa02"
+   ]
+  },
+  {
+   "id": "tm-deploy-02",
+   "category": "deploy",
+   "component": "task-manager",
+   "found": 1,
+   "of": 3,
+   "errors": [],
+   "missed": [
+    "the build stage is gradle:8.10-jdk17 and runs the shadowJar task",
+    "the run stage is amazoncorretto:21.0.4-alpine3.20"
+   ]
+  },
+  {
+   "id": "task-reader-deploy-01",
+   "category": "deploy",
+   "component": "task-reader",
+   "found": 1,
+   "of": 3,
+   "errors": [],
+   "missed": [
+    "the run stage is amazoncorretto:17-alpine",
+    "the jar's Main-Class is com.e5.taskreader.TaskReader"
+   ]
+  },
+  {
+   "id": "variant-scaffolding-deploy-01",
+   "category": "deploy",
+   "component": "variant-scaffolding",
+   "found": 2,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the fat jar's Main-Class is e5.runner.App",
+    "the jar inlines its runtimeClasspath with zipTree",
+    "the engine manifest sets WORKER_MODE to WF_ENGINE"
+   ]
+  },
+  {
+   "id": "rad-surface-01",
+   "category": "surface",
+   "component": "event-store",
+   "found": 4,
+   "of": 4,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "rad-surface-02",
+   "category": "surface",
+   "component": "event-processor",
+   "found": 4,
+   "of": 4,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "rad-surface-03",
+   "category": "surface",
+   "component": "event-processor",
+   "found": 4,
+   "of": 4,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "rad-surface-04",
+   "category": "surface",
+   "component": "webhook-service",
+   "found": 5,
+   "of": 5,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "rad-surface-05",
+   "category": "surface",
+   "component": "audit-service",
+   "found": 4,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "failed records are republished by AuditEventDeadLetterRecoverer to kafka.topics.audit-events-dlq"
+   ]
+  },
+  {
+   "id": "rad-surface-06",
+   "category": "surface",
+   "component": "eventstore-client-sdk",
+   "found": 1,
+   "of": 3,
+   "errors": [],
+   "missed": [
+    "EventStoreClient.dispatch publishes over Kafka through KafkaOutboundEndpoint, not over gRPC",
+    "the payload is validated against EventStoreInfo.schema.json before sending"
+   ]
+  },
+  {
+   "id": "rad-surface-07",
+   "category": "surface",
+   "component": "dynamic-scaling",
+   "found": 1,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "ScalingEstimatorConsumer listens on the scaling estimator topic, KAFKA_TOPIC_SCALING_ESTIMATOR",
+    "MetricsConsumer listens on the task metrics topic, KAFKA_TOPIC_TASK_METRICS",
+    "CredentialEventConsumer listens on the RN credential events topic, KAFKA_TOPIC_RN_CREDENTIAL_EVENTS"
+   ]
+  },
+  {
+   "id": "rad-surface-08",
+   "category": "surface",
+   "component": "dynamic-scaling",
+   "found": 5,
+   "of": 5,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "rad-surface-09",
+   "category": "surface",
+   "component": "cds",
+   "found": 5,
+   "of": 5,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "rad-surface-10",
+   "category": "surface",
+   "component": "credential-monitor",
+   "found": 2,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "CCSCredentialMonitor.start filters FETCHED and RELEASED PodCredentialEvent records off a Kafka stream",
+    "a RELEASED event goes through updateCredentialReleasedEventToStore to the updateReleaseStatusToStore RPC"
+   ]
+  },
+  {
+   "id": "rad-surface-11",
+   "category": "surface",
+   "component": "monitoring-service",
+   "found": 3,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the job kinds are the TaskType enum values such as WORKFLOW_NOT_STARTED and TASK_POLLER",
+    "TaskAction.delegateTask produces a task to the task-manager command topic"
+   ]
+  },
+  {
+   "id": "rad-surface-12",
+   "category": "surface",
+   "component": "fb-worker",
+   "found": 1,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "it polls with isTaskAvailable and getFbStateTask on platform_task_handler",
+    "it handles taskType fb-pod-scale-down and credential-release",
+    "platform_task_handler is an AKSTTaskHandler built from PLATFORM_GRPC_URL",
+    "the queue name comes from the PLATFORM_VIRTUAL_QNAME environment variable"
+   ]
+  },
+  {
+   "id": "rad-surface-13",
+   "category": "surface",
+   "component": "non-rpa-worker-core",
+   "found": 1,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "PlatformTaskDispatcher.dispatch branches on TASK_TYPE_SCALE_DOWN and TASK_TYPE_CREDENTIAL_RELEASE",
+    "handleScaleDown runs teardown and then sendPlatformTaskCompletionEvent",
+    "TaskLoopRunner calls PlatformTaskDispatcher.dispatch inside the task loop"
+   ]
+  },
+  {
+   "id": "rad-surface-14",
+   "category": "surface",
+   "component": "ui-synthesizer",
+   "found": 1,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "UISynthesizerCacheController exposes DownloadImageCache",
+    "the SDK path constants are /GenerateImage and /buildcache/DownloadImageCache in UISynthesizerURLPath",
+    "the SDK reads its base URL from HCHBUISYNTH_URL and calls generate_new_img and download_zip"
+   ]
+  },
+  {
+   "id": "rad-surface-15",
+   "category": "surface",
+   "component": "app-sdk",
+   "found": 1,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "a function block is a class annotated @E5FunctionBlock listing delegators such as RobotFrameworkDelegator",
+    "build.gradle defines generateClassesFromSchema running GenerateClassesFromSchema",
+    "build.gradle defines buildYourBlocks running BuildYourBlock"
+   ]
+  },
+  {
+   "id": "rad-chain-01",
+   "category": "chain",
+   "component": "event-store",
+   "found": 4,
+   "of": 4,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "rad-chain-02",
+   "category": "chain",
+   "component": "event-processor",
+   "found": 2,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "without a deploymentVersionId it falls back to findWebhooksByEventTypeAndWorkflowDetails",
+    "an EventStatus row is saved with status EMITTING through the saveEventStatus RPC before dispatch",
+    "a WebhookKafkaDTO is produced with sendToKafka to spring.kafka.producer.topic.event-dispatch"
+   ]
+  },
+  {
+   "id": "rad-chain-03",
+   "category": "chain",
+   "component": "event-processor",
+   "found": 5,
+   "of": 5,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "rad-chain-04",
+   "category": "chain",
+   "component": "event-store",
+   "found": 3,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "workflow-ops calls it from platform_event_client.py with the host in EVENT_STORE_SERVICE"
+   ]
+  },
+  {
+   "id": "rad-chain-05",
+   "category": "chain",
+   "component": "monitoring-service",
+   "found": 2,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "emitPlatformEventAndUpdateDB calls MonitoringClientImpl.emitEventToInterfaceLayer",
+    "emitEventToInterfaceLayer calls sendEvent on an EventStoreServiceGrpc blocking stub from ProtoFactory"
+   ]
+  },
+  {
+   "id": "rad-chain-06",
+   "category": "chain",
+   "component": "webhook-service",
+   "found": 3,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "success is recorded with markAsDelivered and a retryable failure with markAsRetrying",
+    "exhausted retries go through RetryExhaustionHandler.handleExhaustion and DeadLetterEventPublisher.publishDeadLetterEvent"
+   ]
+  },
+  {
+   "id": "rad-chain-07",
+   "category": "chain",
+   "component": "audit-service",
+   "found": 1,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "both sides default the topic to e5.audit.events",
+    "audit-service CloudEventsAuditConsumer.consume validates and maps the CloudEvent and calls EventProcessingService.process",
+    "EventProcessingServiceImpl enriches the event and saves it through AuditEventRepository",
+    "after saving it calls NotificationHubPublisher.publishIfRealTimeAlert"
+   ]
+  },
+  {
+   "id": "rad-chain-08",
+   "category": "chain",
+   "component": "dynamic-scaling",
+   "found": 3,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "ScalingEstimatorConsumer.listen passes the batch to ScalingEstimatorService.evaluate"
+   ]
+  },
+  {
+   "id": "rad-chain-09",
+   "category": "chain",
+   "component": "dynamic-scaling",
+   "found": 2,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "KafkaProducerService.sendRequestToTaskManager produces it to task-manager.kafka.producer.topic (TASK_MANAGER_INBOUND_TOPIC)",
+    "TaskManagerBatchConsumer keeps only TaskComplete messages for its namespace using TaskManagerTaskCompletePredicate",
+    "TaskManagerDssUpdateService.handleTaskCompleteBatch writes the result with the updateDssTask RPC"
+   ]
+  },
+  {
+   "id": "rad-chain-10",
+   "category": "chain",
+   "component": "cds",
+   "found": 3,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "processTask caches the tasks and calls CredentialDistributionPlannerService.planDeploymentAsync",
+    "the planner's publishMaxReplicas calls updateMaxReplicas on UpdateWorkerPodMaxReplicasPort"
+   ]
+  },
+  {
+   "id": "rad-chain-11",
+   "category": "chain",
+   "component": "fb-worker",
+   "found": 2,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the worker runs execute_teardown_with_error_handling with TRIGGER_SCALE_DOWN, skipped during pre-init",
+    "completion is sent by send_platform_task_completion_event through platform_task_completion_pipeline and route_task",
+    "the completion's topicName is PLATFORM_FB_OUTBOUND_COMMAND_TOPIC"
+   ]
+  },
+  {
+   "id": "rad-deploy-01",
+   "category": "deploy",
+   "component": "devops-pipeline",
+   "found": 1,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "container resources are rendered from .Values.resources",
+    "the template has no pod probes; the only health check is the ALB ingress annotation on /grpc.health.v1.Health/Check",
+    "the Deployment and Service are named by chart.getDeploymentName, the service name plus pl-subsystem"
+   ]
+  },
+  {
+   "id": "rad-deploy-02",
+   "category": "deploy",
+   "component": "devops-pipeline",
+   "found": 2,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the chart renders the container env straight from .Values.env",
+    "the values file is the service repo's deployment-configs/<env>-config.yaml passed to helm upgrade --install",
+    "the overrides are read with fetch_paramstore_value from /platform-subsystem/<env>/<app>/config"
+   ]
+  },
+  {
+   "id": "rad-deploy-03",
+   "category": "deploy",
+   "component": "devops-pipeline",
+   "found": 0,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "the Jenkinsfile has the stages Checkout App repo, Generate Config Files and Deploy Subsystem",
+    "Generate Config Files runs generate-values-yaml.sh",
+    "Deploy Subsystem runs deploy-services.sh",
+    "the namespace is platform-subsystem-${ENVIRONMENT} and is created if absent"
+   ]
+  },
+  {
+   "id": "rad-deploy-04",
+   "category": "deploy",
+   "component": "devops-pipeline",
+   "found": 1,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "an Ingress is rendered only when .Values.enableDNS is set",
+    "the template fails unless acmCertificateARN and grpcSG are set when enableDNS is true",
+    "the host comes from chart.getDNSValue, ending in internal.e5.ai"
+   ]
+  },
+  {
+   "id": "rad-deploy-05",
+   "category": "deploy",
+   "component": "fb-worker",
+   "found": 1,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "one config copy is emitted per index returned by get_deployment_numbers for maxReplicas, each with its deploymentIndex",
+    "each copy gets replicaCount 1 if its index is in scale_up_indices, otherwise 0",
+    "currently active indices from get_active_deployment_indices are kept and topped up to minReplicas",
+    "dssEnabled is set on each copy when minReplicas is below maxReplicas"
+   ]
+  },
+  {
+   "id": "rad-deploy-06",
+   "category": "deploy",
+   "component": "fb-worker",
+   "found": 0,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "fb_worker.py env_schema adds PLATFORM_GRPC_URL, PLATFORM_VIRTUAL_QNAME and PLATFORM_FB_OUTBOUND_COMMAND_TOPIC only when priority_enabled",
+    "PLATFORM_GRPC_URL points at task-manager-pl-subsystem in the platform-subsystem-<env> namespace",
+    "PLATFORM_FB_OUTBOUND_COMMAND_TOPIC is the task_manager cmdQueue option",
+    "TASK_QUEUE is AKST when priority_enabled, otherwise KAFKA"
+   ]
+  },
+  {
+   "id": "rad-deploy-07",
+   "category": "deploy",
+   "component": "devops-pipeline",
+   "found": 1,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "fb-worker and nonrpa-worker deployments are named with the service's deploymentIndex in chart.getDeploymentName",
+    "replicas is the per-service $service.replicaCount inside a range over .Values.services",
+    "a service of type cronjob renders a CronJob unless eventBridgeSchedule is set",
+    "a ClusterIP Service on 50051 is rendered only when priorityEnabled"
+   ]
+  },
+  {
+   "id": "rad-deploy-08",
+   "category": "deploy",
+   "component": "devops-pipeline",
+   "found": 0,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the stages include Checkout Config repo, Insert Workflow API Details and Generate Config Files",
+    "Provisioning Resources runs trigger-resource-provision.sh",
+    "Deploy Variant & FB workers runs deploy-services.sh on values/config-values.yaml",
+    "deploy-services.sh installs release workflow-services-$CONFIG_VERSION from ./deployment/chart",
+    "values are generated by generate-values-yaml.sh running deployment-config-generator main.py"
+   ]
+  },
+  {
+   "id": "rad-deploy-09",
+   "category": "deploy",
+   "component": "workflow-config",
+   "found": 0,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "yaml_schema_validator.py validate_yaml checks a YAML file against a JSON schema with jsonschema.validate",
+    "config_schema.json requires name, replicaCount, resources and service on every fb_worker entry",
+    "merge_configs.py load_and_merge_configs merges the files with merge_dicts across the directory list",
+    "the recognised layer files include env-common-config.yaml, workflow-common-config.yaml, variant-common-config.yaml and tenant-common-config.yaml"
+   ]
+  },
+  {
+   "id": "rad-deploy-10",
+   "category": "deploy",
+   "component": "workflow-config",
+   "found": 0,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "deployment.yml.j2 defines the generate_service_block macro that emits one services entry with env, image, replicaCount and resources",
+    "the variant roles are gated by include_wf_engine, include_wf_worker, include_wf_aggregator and include_rpa_gateway",
+    "fb-workers are rendered in a loop over fb_workers up to num_of_fb_workers with type fb-worker",
+    "triggers are rendered from trigger_configs as type cronjob with schedule and trigger_id"
+   ]
+  },
+  {
+   "id": "wm-surface-01",
+   "category": "surface",
+   "component": "workflow-manager",
+   "found": 4,
+   "of": 4,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "wm-surface-02",
+   "category": "surface",
+   "component": "workflow-manager",
+   "found": 2,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "polls the AKST TaskService with isTaskAvailable",
+    "dispatches FbWorkerPodScaleAppWorker to processScaleAppWorkerTask",
+    "dispatches ENABLE_DEPLOYMENT to processDssEnableDeploymentTask"
+   ]
+  },
+  {
+   "id": "wm-surface-03",
+   "category": "surface",
+   "component": "workflow-manager",
+   "found": 0,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "TaskResponseHandler listens on the topic named by taskManagerOutboundEndPoint",
+    "that listener uses the fixed group constant WF_MANAGER_TASK_RESPONSE_GROUP",
+    "WorkflowResponseConsumer listens on the topic named by taskCompletionEndPoint",
+    "its group id comes from the kafka stream entry named WFManagerTaskResolver"
+   ]
+  },
+  {
+   "id": "wm-surface-04",
+   "category": "surface",
+   "component": "workflow-manager",
+   "found": 2,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "task completion is produced to the topic named by taskManagerInboundEndPoint",
+    "platform events go to the event store sendEvent RPC",
+    "the Resource Negotiator is called over HTTP using rn.api.* custom config keys"
+   ]
+  },
+  {
+   "id": "wops-surface-01",
+   "category": "surface",
+   "component": "workflow-ops",
+   "found": 1,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "WorkflowOps is served by DeploymentService",
+    "PipelineOps is served by PipelineWebhookService",
+    "ToggleTrigger is served by ToggleTriggerService"
+   ]
+  },
+  {
+   "id": "wops-surface-02",
+   "category": "surface",
+   "component": "workflow-ops",
+   "found": 3,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "DEPLOYMENT_REQUEST and WORKFLOW_RESOURCE_PROVISIONING go to the async service"
+   ]
+  },
+  {
+   "id": "wops-surface-03",
+   "category": "surface",
+   "component": "workflow-ops",
+   "found": 4,
+   "of": 4,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "wops-surface-04",
+   "category": "surface",
+   "component": "workflow-ops",
+   "found": 2,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "deployment-mgmt is reached through the DEPLOYMENT_MANAMGENT_SERVICE host env var",
+    "workflow-manager is called through WORKFLOW_MANAGER_SERVICE",
+    "Jenkins is driven through JENKINS_API_URL"
+   ]
+  },
+  {
+   "id": "dms-surface-01",
+   "category": "surface",
+   "component": "deployment-mgmt",
+   "found": 4,
+   "of": 4,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "dms-surface-02",
+   "category": "surface",
+   "component": "deployment-mgmt",
+   "found": 1,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "a daily task is scheduled from cron.scheduler.populateRunRecords",
+    "the daily job class is DailySchedulerTask",
+    "a metrics computation job is scheduled",
+    "a metrics purge job is scheduled"
+   ]
+  },
+  {
+   "id": "dms-surface-03",
+   "category": "surface",
+   "component": "deployment-mgmt",
+   "found": 4,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "DssSubscriptionEntity maps to dynamic_scaling_subscription"
+   ]
+  },
+  {
+   "id": "if-surface-01",
+   "category": "surface",
+   "component": "interface",
+   "found": 2,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "startWorkflow is declared and mapped by WorkflowController",
+    "performDeployment is declared and mapped by TaskController"
+   ]
+  },
+  {
+   "id": "if-surface-02",
+   "category": "surface",
+   "component": "interface",
+   "found": 1,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the producer topic is the property kafka.topic.producer.task-manager",
+    "that property is set from TASK_MANAGER_INBOUND_TOPIC",
+    "that property is set from TASK_MANAGER_OUTBOUND_TOPIC",
+    "only TaskComplete in its own namespace passes filterTasks"
+   ]
+  },
+  {
+   "id": "if-surface-03",
+   "category": "surface",
+   "component": "interface",
+   "found": 4,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the event store is called with sendEvent"
+   ]
+  },
+  {
+   "id": "wapi-surface-01",
+   "category": "surface",
+   "component": "workflow-api",
+   "found": 3,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "SubmissionController accepts submissions in submitWorkflow"
+   ]
+  },
+  {
+   "id": "wapi-surface-02",
+   "category": "surface",
+   "component": "workflow-api",
+   "found": 0,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the platform is called by HTTP POST to the configured GraphQL URL",
+    "the call carries the StartWorkflow mutation",
+    "audit events go to the topic from getEffectiveAuditEventsTopic",
+    "DLQ events go to the kafka.topics dlq topic",
+    "webhook requests go to the webhook-service topic"
+   ]
+  },
+  {
+   "id": "if-chain-01",
+   "category": "chain",
+   "component": "interface",
+   "found": 1,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the task is built and sent in createAndSendFbWorkerPodScalingTask",
+    "the task type is SCALE_APP_WORKER and it is recorded with performTask",
+    "the destination virtual queue is the workflow-manager outbound queue property",
+    "the message is produced by KafkaProducerService to the task-manager topic"
+   ]
+  },
+  {
+   "id": "if-chain-02",
+   "category": "chain",
+   "component": "interface",
+   "found": 1,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "interface calls performTask on the deployment-mgmt stub",
+    "the use case saves through saveInterfaceTaskDetails",
+    "on TaskComplete interface's stream calls updateTaskResponse",
+    "deployment-mgmt updates the row in UpdateTaskResponseUseCase via the interface task repository"
+   ]
+  },
+  {
+   "id": "wm-chain-01",
+   "category": "chain",
+   "component": "workflow-manager",
+   "found": 1,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the task is handled in processScaleAppWorkerTask",
+    "it reads the current pod state with getFbWorkerPodDetails",
+    "when scale-down is needed it calls sendScaleDownTasks",
+    "otherwise it updates the GitHub config and calls sendRedeployTask"
+   ]
+  },
+  {
+   "id": "wm-chain-02",
+   "category": "chain",
+   "component": "workflow-manager",
+   "found": 2,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the scale-down task has task type SCALE_DOWN_APP_WORKER_TASK_TYPE and fbName FB_NAME_SCALE_DOWN",
+    "the constants resolve to fb-pod-scale-down and FbWorkerScaleDown",
+    "the redeploy task is routed to the workflow-ops virtual queue from config"
+   ]
+  },
+  {
+   "id": "wm-chain-03",
+   "category": "chain",
+   "component": "workflow-manager",
+   "found": 1,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "a workflow-ops DEPLOYMENT_ACTION reply is routed to completeScaleAppWorkerTask",
+    "scale-down completions for a SCALE_APP_WORKER run go to handleScaleAppWorkerTaskCompleteCommand",
+    "after the last scale-down it sends the redeploy task",
+    "on the deployment reply it marks the run inactive and reports completion"
+   ]
+  },
+  {
+   "id": "wm-chain-04",
+   "category": "chain",
+   "component": "workflow-manager",
+   "found": 2,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "workflow-manager calls disableDeployment on the WORKFLOW_OPS stub",
+    "the Kubernetes call is patch_namespaced_deployment_scale"
+   ]
+  },
+  {
+   "id": "wops-chain-01",
+   "category": "chain",
+   "component": "workflow-ops",
+   "found": 0,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "DEPLOYMENT_REQUEST is the constant for the DEPLOYMENT_ACTION task name",
+    "the async handler runs deployment_request",
+    "the state machine starts at handle_init_state",
+    "task state is persisted through insertOpsTaskState",
+    "completion is a TaskComplete with task type WorkflowOps on TASK_MANAGER_INBOUND_TOPIC"
+   ]
+  },
+  {
+   "id": "wops-chain-02",
+   "category": "chain",
+   "component": "workflow-ops",
+   "found": 3,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "the host comes from WORKFLOW_MANAGER_SERVICE"
+   ]
+  },
+  {
+   "id": "wops-chain-03",
+   "category": "chain",
+   "component": "workflow-ops",
+   "found": 3,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "workflow-ops routes it to wfmanager_service_vq",
+    "the app status is written by deployment-mgmt's UpdateAppStatusUseCase"
+   ]
+  },
+  {
+   "id": "dms-chain-01",
+   "category": "chain",
+   "component": "deployment-mgmt",
+   "found": 2,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the use case calls saveWorkflowManagerState on the repository",
+    "the repository persists WorkflowManagerStateEntity",
+    "group scale children are inserted by native SQL in insertChildren"
+   ]
+  },
+  {
+   "id": "dms-chain-02",
+   "category": "chain",
+   "component": "deployment-mgmt",
+   "found": 4,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the use case reads through findFbWorkerPodByDeploymentVersionIdAndAppName"
+   ]
+  },
+  {
+   "id": "dms-chain-03",
+   "category": "chain",
+   "component": "deployment-mgmt",
+   "found": 4,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the repository updates DssSubscriptionEntity rows"
+   ]
+  },
+  {
+   "id": "wapi-chain-01",
+   "category": "chain",
+   "component": "workflow-api",
+   "found": 0,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "SubmissionService submits through the platform client",
+    "PlatformGraphQLClient sends the startWorkflow mutation",
+    "interface's WorkflowController maps startWorkflow to triggerWorkflow",
+    "interface calls triggerWorkflowRun on the workflow-ops stub",
+    "workflow-ops triggers the run by invoking a Lambda in trigger_workflow_run"
+   ]
+  },
+  {
+   "id": "wapi-chain-02",
+   "category": "chain",
+   "component": "workflow-api",
+   "found": 1,
+   "of": 4,
+   "errors": [],
+   "missed": [
+    "the Kafka listener hands the event to StatusUpdateService.process with source KAFKA",
+    "the task is looked up by run id with findByCurrentRunId",
+    "the Task entity maps to the tasks table"
+   ]
+  },
+  {
+   "id": "dms-deploy-01",
+   "category": "deploy",
+   "component": "deployment-mgmt",
+   "found": 5,
+   "of": 5,
+   "errors": [],
+   "missed": []
+  },
+  {
+   "id": "dms-deploy-02",
+   "category": "deploy",
+   "component": "deployment-mgmt",
+   "found": 2,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the deployment is named mgmt-service with the deployment-mgmt image",
+    "replicaCount is set in the same config",
+    "HibernateUtil reads that Hikari key"
+   ]
+  },
+  {
+   "id": "wm-deploy-01",
+   "category": "deploy",
+   "component": "workflow-manager",
+   "found": 2,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the config supplies workflowManagerRpcInfo with the queue name and rpc servers",
+    "the code names those env vars as constants",
+    "the gRPC port is read from GRPC_SERVER_PORT with DEFAULT_GRPC_PORT as fallback"
+   ]
+  },
+  {
+   "id": "wops-deploy-01",
+   "category": "deploy",
+   "component": "workflow-ops",
+   "found": 0,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the task queue is e5_platform_workflow_ops_vq",
+    "the consumed topics include e5_prod_task_manager_response",
+    "the produce topic is e5_prod_task_manager_cmdq",
+    "startup validates mandatory env vars including the misspelled DEPLOYMENT_MANAMGENT_SERVICE",
+    "the image runs src/server.py"
+   ]
+  },
+  {
+   "id": "if-deploy-01",
+   "category": "deploy",
+   "component": "interface",
+   "found": 2,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "the workflow-manager queue property is bound to INTERFACE_TASK_WORKFLOWMANAGER_OUTBOUND_QUEUE",
+    "the prod config sets the deployment-mgmt host",
+    "application.yml reads EVENT_STORE_HOST and EVENT_STORE_PORT for the event store"
+   ]
+  },
+  {
+   "id": "wapi-deploy-01",
+   "category": "deploy",
+   "component": "workflow-api",
+   "found": 2,
+   "of": 5,
+   "errors": [],
+   "missed": [
+    "application.yml binds platform.graphql-url to PLATFORM_GRAPHQL_URL",
+    "application.yml binds the workflow-updates topic to KAFKA_TOPIC_WORKFLOW_UPDATES",
+    "the server port comes from SERVER_PORT"
+   ]
+  }
+ ]
+}

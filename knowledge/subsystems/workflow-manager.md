@@ -3,8 +3,8 @@ type: subsystem
 name: Workflow Manager
 repo: e5-workflow-manager-service
 repo_path: platform-whole-context/subsystem-workflow-interaction-support/manager-service  # NOT READ - indexed from mirror
-branch: release/v1.4.7
-commit: 5451b4e
+branch: release/v1.4.10
+commit: 6586693
 language: java
 build: gradle
 deployment: workflow-manager-service
@@ -18,7 +18,7 @@ called_by: [ss-interface, workflow-ops]
 provenance: code
 verified: 2026-10-04
 deployed_in_qa: v1.3.2
-deployment_lag: release/v1.4.7 available, v1.3.2 running
+deployment_lag: release/v1.4.10 available, v1.3.2 running
 prose_reviewed_at_commit: c5d421b
 ---
 

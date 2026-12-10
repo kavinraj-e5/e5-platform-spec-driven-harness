@@ -3,8 +3,8 @@ type: subsystem
 name: platform-core (the workflow SDK)
 repo: e5-platform-core
 repo_path: platform-whole-context/platform-workflow-building/platform-core
-branch: release/v1.10.1
-commit: 377cd53d
+branch: release/v1.10.3
+commit: f482b85a
 language: java
 build: gradle
 deployment: "not a deployable — linked into the variant image; runs as wf-engine-app-v1 / wf-worker-app-v1 / akst-app-v1 / wf-aggregator-{name}-app-v1"

@@ -1,0 +1,1068 @@
+# Ground truth for the subsystems slice: workflow-manager, workflow-ops, deployment-mgmt,
+# interface, workflow-api. Every fact was read in the code under platform/subsystems/.
+# Paths in `evidence` are relative to the harness root.
+
+# ============================== SURFACE (16) ==============================
+
+- id: wm-surface-01
+  category: surface
+  component: workflow-manager
+  question: "Which gRPC service does workflow-manager serve, and which RPCs does it implement?"
+  probes:
+    - {tool: component, arg: workflow-manager}
+    - {tool: contract, arg: WorkflowManagerService}
+  expect:
+    - fact: the gRPC server registers WorkflowManagerImpl
+      all: [WorkflowManagerGrpcServer.java, WorkflowManagerImpl]
+      near_line: 30
+    - fact: completeWorkflow is implemented and delegates to CompleteWorkflowUseCase
+      all: [WorkflowManagerImpl.java, completeWorkflow, CompleteWorkflowUseCase]
+      near_line: 17
+    - fact: updateWorkflowSuspended is implemented and delegates to UpdateWorkflowSuspendedUseCase
+      all: [WorkflowManagerImpl.java, updateWorkflowSuspended, UpdateWorkflowSuspendedUseCase]
+      near_line: 29
+    - fact: the proto declares both RPCs on WorkflowManagerService
+      all: [workflow_manager.proto, WorkflowManagerService, updateWorkflowSuspended]
+      near_line: 34
+  evidence:
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/server/WorkflowManagerGrpcServer.java:30
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/service/WorkflowManagerImpl.java:14
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/service/WorkflowManagerImpl.java:25
+    - platform/subsystems/workflow-manager/src/main/proto/workflow_manager.proto:33
+
+- id: wm-surface-02
+  category: surface
+  component: workflow-manager
+  question: "How does workflow-manager receive tasks: which RPCs does it poll, where does the queue name come from, and which task names does it dispatch on?"
+  probes:
+    - {tool: component, arg: workflow-manager}
+    - {tool: trace, arg: "WorkflowManagerTaskHandler#pollForTask"}
+  expect:
+    - fact: polls the AKST TaskService with isTaskAvailable
+      all: [GrpcClient.java, TaskServiceBlockingStub, isTaskAvailable]
+    - fact: the virtual queue name is read from the workflowManagerRpcInfo config
+      all: [WorkflowManagerTaskHandler.java, pollForTask, getTaskVirtualQueueName]
+      near_line: 91
+    - fact: dispatches FbWorkerPodScaleAppWorker to processScaleAppWorkerTask
+      all: [WorkflowManagerTaskHandler.java, FB_WORKER_POD_SCALE_APP_WORKER, processScaleAppWorkerTask]
+      near_line: 120
+    - fact: dispatches ENABLE_DEPLOYMENT to processDssEnableDeploymentTask
+      all: [WorkflowManagerTaskHandler.java, ENABLE_DEPLOYMENT, processDssEnableDeploymentTask]
+      near_line: 122
+    - fact: dispatches PAUSE_RESUME_APP to performPauseOrResumeApp
+      all: [WorkflowManagerTaskHandler.java, PAUSE_RESUME_APP, performPauseOrResumeApp]
+      near_line: 100
+  evidence:
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/client/GrpcClient.java:33
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:91
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:98
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:120
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:122
+
+- id: wm-surface-03
+  category: surface
+  component: workflow-manager
+  question: "Which Kafka topics does workflow-manager listen to, which config keys name them, and which consumer groups does it use?"
+  probes:
+    - {tool: component, arg: workflow-manager}
+    - {tool: contract, arg: workflowManagerTopics}
+  expect:
+    - fact: TaskResponseHandler listens on the topic named by taskManagerOutboundEndPoint
+      all: [WorkflowManagerEngine.java, TaskResponseHandler, getTaskManagerOutboundEndPoint]
+      near_line: 110
+    - fact: that listener uses the fixed group constant WF_MANAGER_TASK_RESPONSE_GROUP
+      all: [WorkflowManagerEngine.java, WF_MANAGER_TASK_RESPONSE_GROUP]
+      near_line: 117
+    - fact: WorkflowResponseConsumer listens on the topic named by taskCompletionEndPoint
+      all: [WorkflowResponseConsumer.java, getTaskCompletionEndPoint]
+      near_line: 90
+    - fact: its group id comes from the kafka stream entry named WFManagerTaskResolver
+      all: [WorkflowResponseConsumer.java, WF_MANAGER_TASK_RESOLVER, getGroupId]
+      near_line: 106
+  evidence:
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/WorkflowManagerEngine.java:112
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/WorkflowManagerEngine.java:117
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/consumer/WorkflowResponseConsumer.java:90
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/consumer/WorkflowResponseConsumer.java:106
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/constants/WorkflowManagerConstants.java:85
+
+- id: wm-surface-04
+  category: surface
+  component: workflow-manager
+  question: "What does workflow-manager call outbound: which gRPC services, which Kafka topic key for task completion, and which HTTP endpoints?"
+  probes:
+    - {tool: component, arg: workflow-manager}
+    - {tool: search, arg: "workflow-manager outbound gRPC Kafka HTTP"}
+  expect:
+    - fact: the gRPC targets are the ServiceType enum values
+      all: [ServiceType.java, DEPLOYMENT_MANAGEMENT, WORKFLOW_OPS]
+      near_line: 8
+    - fact: task completion is produced to the topic named by taskManagerInboundEndPoint
+      all: [TaskCompletionUtil.java, sendTaskCompletionEvent, getTaskManagerInboundEndPoint]
+    - fact: platform events go to the event store sendEvent RPC
+      all: [PlatformEventUtil.java, sendWorkflowPlatformEvent, sendEvent]
+    - fact: the Resource Negotiator is called over HTTP using rn.api.* custom config keys
+      all: [ResourceNegotiatorUtil.java, rn.api.fetchResource]
+      near_line: 86
+    - fact: the scheduler reads timed-out runs from deployment-mgmt
+      all: [Scheduler.java, getAllActiveWorkflowManagerRunBeforeTime]
+      near_line: 144
+  evidence:
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/stubs/ServiceType.java:7
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/utility/TaskCompletionUtil.java:82
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/utility/PlatformEventUtil.java:66
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/utility/ResourceNegotiatorUtil.java:86
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/service/scheduler/Scheduler.java:144
+
+- id: wops-surface-01
+  category: surface
+  component: workflow-ops
+  question: "Which gRPC services does workflow-ops register on its server, and which servicer classes implement them?"
+  probes:
+    - {tool: component, arg: workflow-ops}
+    - {tool: contract, arg: WorkflowOps}
+  expect:
+    - fact: WorkflowOps is served by DeploymentService
+      all: [server.py, add_WorkflowOpsServicer_to_server, DeploymentService]
+      near_line: 89
+    - fact: PipelineOps is served by PipelineWebhookService
+      all: [server.py, add_PipelineOpsServicer_to_server, PipelineWebhookService]
+      near_line: 92
+    - fact: ToggleTrigger is served by ToggleTriggerService
+      all: [server.py, add_ToggleTriggerServicer_to_server, ToggleTriggerService]
+      near_line: 95
+    - fact: the WorkflowOps proto includes DisableDeployment and TriggerWorkflowRun
+      all: [workflow_ops_v1.proto, DisableDeployment, TriggerWorkflowRun]
+      near_line: 12
+  evidence:
+    - platform/subsystems/workflow-ops/src/server.py:89
+    - platform/subsystems/workflow-ops/src/server.py:92
+    - platform/subsystems/workflow-ops/src/server.py:95
+    - platform/subsystems/workflow-ops/src/proto/v1/workflow_ops_v1.proto:10
+    - platform/subsystems/workflow-ops/src/proto/v1/workflow_ops_v1.proto:15
+
+- id: wops-surface-02
+  category: surface
+  component: workflow-ops
+  question: "How does workflow-ops poll for tasks, and which task names run on the async loop versus the sync executor pool?"
+  probes:
+    - {tool: component, arg: workflow-ops}
+    - {tool: trace, arg: "PollingService#start"}
+  expect:
+    - fact: the queue polled is named by the TASK_VIRTUAL_QUEUE env var
+      all: [polling_service.py, TASK_VIRTUAL_QUEUE, VirtualQueue]
+      near_line: 80
+    - fact: polls with isTaskAvailable then getTask
+      all: [polling_service.py, isTaskAvailable, getTask]
+      near_line: 129
+    - fact: DEPLOYMENT_REQUEST and WORKFLOW_RESOURCE_PROVISIONING go to the async service
+      all: [polling_service.py, DEPLOYMENT_REQUEST, WORKFLOW_RESOURCE_PROVISIONING]
+      near_line: 135
+    - fact: sync tasks include HOLD_OR_RESUME_WF_TRIGGER and UPDATE_SCHEDULE_STATE
+      all: [polling_service.py, HOLD_OR_RESUME_WF_TRIGGER, UPDATE_SCHEDULE_STATE]
+      near_line: 107
+  evidence:
+    - platform/subsystems/workflow-ops/src/polling_service.py:79
+    - platform/subsystems/workflow-ops/src/polling_service.py:128
+    - platform/subsystems/workflow-ops/src/polling_service.py:134
+    - platform/subsystems/workflow-ops/src/polling_service.py:106
+
+- id: wops-surface-03
+  category: surface
+  component: workflow-ops
+  question: "Which Kafka topics does workflow-ops consume, what filter does it apply to messages, and what background scheduler does it run?"
+  probes:
+    - {tool: component, arg: workflow-ops}
+    - {tool: trace, arg: "ConsumerService#_consume_loop"}
+  expect:
+    - fact: consumed topics come from the CONSUMER_SERVICE_INBOUND_TOPICS env var
+      all: [server.py, start_kafka_consumer, CONSUMER_SERVICE_INBOUND_TOPICS]
+      near_line: 40
+    - fact: the consumer group is CONSUMER_SERVICE_GROUP_ID
+      all: [consumer_service.py, CONSUMER_SERVICE_GROUP_ID]
+      near_line: 26
+    - fact: only TaskComplete messages in its own namespace for DEPLOYMENT_REQUEST are handled
+      all: [consumer_service.py, TASK_MANAGER_NAMESPACE, DEPLOYMENT_REQUEST, TASK_COMPLETE]
+      near_line: 116
+    - fact: a deployment scheduler thread runs at DEPLOYMENT_SCHEDULER_INTERVAL_MINUTES
+      all: [deployment_scheduler.py, start_deployment_scheduler, DEPLOYMENT_SCHEDULER_INTERVAL_MINUTES]
+      near_line: 15
+  evidence:
+    - platform/subsystems/workflow-ops/src/server.py:40
+    - platform/subsystems/workflow-ops/src/consumer_service.py:26
+    - platform/subsystems/workflow-ops/src/consumer_service.py:115
+    - platform/subsystems/workflow-ops/src/deployment_scheduler.py:18
+
+- id: wops-surface-04
+  category: surface
+  component: workflow-ops
+  question: "What does workflow-ops call outbound: which env vars name the Kafka topic and the gRPC hosts, and which external systems does it drive?"
+  probes:
+    - {tool: component, arg: workflow-ops}
+    - {tool: search, arg: "workflow-ops outbound clients"}
+  expect:
+    - fact: tasks and completions are produced to the topic in TASK_MANAGER_INBOUND_TOPIC
+      all: [async_task_manager.py, update_task_completion, TASK_MANAGER_INBOUND_TOPIC]
+    - fact: deployment-mgmt is reached through the DEPLOYMENT_MANAMGENT_SERVICE host env var
+      all: [deployment_management_client.py, DEPLOYMENT_MANAMGENT_SERVICE, DeploymentManagementServiceStub]
+    - fact: monitoring-service is called with reInitiateUpdateWfStatusJob
+      all: [pipeline_webhook.py, MONITORING_SERVICE, reInitiateUpdateWfStatusJob]
+      near_line: 67
+    - fact: workflow-manager is called through WORKFLOW_MANAGER_SERVICE
+      all: [workflow.py, WORKFLOW_MANAGER_SERVICE, WorkflowManagerServiceStub]
+    - fact: Jenkins is driven through JENKINS_API_URL
+      all: [jenkins.py, JENKINS_API_URL, trigger_job]
+      near_line: 19
+  evidence:
+    - platform/subsystems/workflow-ops/src/helpers/async_task_manager.py:280
+    - platform/subsystems/workflow-ops/src/libs/deployment_management_client.py:30
+    - platform/subsystems/workflow-ops/src/helpers/pipeline_webhook.py:65
+    - platform/subsystems/workflow-ops/src/helpers/workflow.py:540
+    - platform/subsystems/workflow-ops/src/libs/jenkins.py:17
+
+- id: dms-surface-01
+  category: surface
+  component: deployment-mgmt
+  question: "What does deployment-mgmt start at boot: which gRPC services, on which port config key, and how is the schema migrated?"
+  probes:
+    - {tool: component, arg: deployment-mgmt}
+    - {tool: trace, arg: "Main#main"}
+  expect:
+    - fact: the server registers DeploymentManagementServiceImpl and HealthServiceImpl
+      all: [Main.java, DeploymentManagementServiceImpl, HealthServiceImpl]
+      near_line: 44
+    - fact: the port is read from grpc.service.port
+      all: [Main.java, grpc.service.port]
+      near_line: 42
+    - fact: Flyway migrates from classpath db/migration before the server starts
+      all: [Main.java, flyWayMigration, Flyway]
+    - fact: the Flyway datasource is built from db.connection.endpoint.url
+      all: [Main.java, db.connection.endpoint.url, db.name]
+      near_line: 80
+  evidence:
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/Main.java:42
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/Main.java:43
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/Main.java:76
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/Main.java:79
+
+- id: dms-surface-02
+  category: surface
+  component: deployment-mgmt
+  question: "Which scheduled jobs does deployment-mgmt run, and which job classes do they execute?"
+  probes:
+    - {tool: component, arg: deployment-mgmt}
+    - {tool: trace, arg: "TaskScheduler#scheduleDailyTask"}
+  expect:
+    - fact: a daily task is scheduled from cron.scheduler.populateRunRecords
+      all: [Main.java, scheduleDailyTask, cron.scheduler.populateRunRecords]
+      near_line: 27
+    - fact: the daily job class is DailySchedulerTask
+      all: [TaskScheduler.java, scheduleDailyTask, DailySchedulerTask]
+      near_line: 15
+    - fact: a metrics computation job is scheduled
+      all: [Main.java, scheduleMetricsTask, MetricComputationSchedulerTask]
+      near_line: 28
+    - fact: a metrics purge job is scheduled
+      all: [Main.java, scheduleMetricsTask, MetricPurgeSchedulerTask]
+      near_line: 29
+    - fact: the daily job is gated by populateRunRecords.isEnabled
+      all: [DailySchedulerTask.java, populateRunRecords.isEnabled]
+      near_line: 26
+  evidence:
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/Main.java:27
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/Main.java:28
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/Main.java:29
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/scheduler/TaskScheduler.java:15
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/scheduler/task/DailySchedulerTask.java:26
+
+- id: dms-surface-03
+  category: surface
+  component: deployment-mgmt
+  question: "Which database tables do WorkflowManagerStateEntity, WorkflowOpsStateEntity, FbWorkerPodEntity, DssSubscriptionEntity and InterfaceTaskEntity map to?"
+  probes:
+    - {tool: component, arg: deployment-mgmt}
+    - {tool: contract, arg: WorkflowManagerStateEntity}
+    - {tool: contract, arg: DssSubscriptionEntity}
+    - {tool: contract, arg: InterfaceTaskEntity}
+  expect:
+    - fact: WorkflowManagerStateEntity maps to workflow_manager_state
+      all: [WorkflowManagerStateEntity.java, workflow_manager_state]
+      near_line: 17
+    - fact: WorkflowOpsStateEntity maps to workflow_ops_state
+      all: [WorkflowOpsStateEntity.java, workflow_ops_state]
+      near_line: 19
+    - fact: FbWorkerPodEntity maps to fb_worker_pod
+      all: [FbWorkerPodEntity.java, fb_worker_pod]
+      near_line: 14
+    - fact: DssSubscriptionEntity maps to dynamic_scaling_subscription
+      all: [DssSubscriptionEntity.java, dynamic_scaling_subscription]
+      near_line: 22
+    - fact: InterfaceTaskEntity maps to interface_task
+      all: [InterfaceTaskEntity.java, interface_task]
+      near_line: 22
+  evidence:
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/data/entity/WorkflowManagerStateEntity.java:17
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/data/entity/WorkflowOpsStateEntity.java:19
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/data/entity/FbWorkerPodEntity.java:14
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/data/entity/DssSubscriptionEntity.java:22
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/data/entity/InterfaceTaskEntity.java:22
+
+- id: if-surface-01
+  category: surface
+  component: interface
+  question: "Which GraphQL mutations does interface expose for scaling, deploying and starting workflows, and which controllers map them?"
+  probes:
+    - {tool: component, arg: interface}
+    - {tool: contract, arg: scaleAppWorker}
+    - {tool: contract, arg: startWorkflow}
+  expect:
+    - fact: scaleAppWorker is declared in the mutation schema
+      all: [mutation.graphqls, scaleAppWorker, ScaleAppWorkerRequest]
+      near_line: 15
+    - fact: ScaleAppWorkerController maps scaleAppWorker
+      all: [ScaleAppWorkerController.java, scaleAppWorker, MutationMapping]
+      near_line: 36
+    - fact: startWorkflow is declared and mapped by WorkflowController
+      all: [WorkflowController.java, startWorkflow, triggerWorkflow]
+      near_line: 30
+    - fact: performDeployment is declared and mapped by TaskController
+      all: [TaskController.java, performDeployment, DeploymentActionRequest]
+      near_line: 97
+  evidence:
+    - platform/subsystems/interface/src/main/resources/graphql/mutation.graphqls:3
+    - platform/subsystems/interface/src/main/resources/graphql/mutation.graphqls:15
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/controller/ScaleAppWorkerController.java:36
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/controller/WorkflowController.java:30
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/controller/TaskController.java:97
+
+- id: if-surface-02
+  category: surface
+  component: interface
+  question: "Which Kafka topics does interface produce to and consume from, which config keys and env vars name them, and what does the consumer filter on?"
+  probes:
+    - {tool: component, arg: interface}
+    - {tool: trace, arg: "KafkaStreamService#process"}
+  expect:
+    - fact: the producer topic is the property kafka.topic.producer.task-manager
+      all: [KafkaProducerService.java, kafka.topic.producer.task-manager, sendRequestToTaskManager]
+      near_line: 17
+    - fact: that property is set from TASK_MANAGER_INBOUND_TOPIC
+      all: [application.yml, TASK_MANAGER_INBOUND_TOPIC]
+      near_line: 60
+    - fact: the stream consumes the property kafka.topic.consumer.task-manager
+      all: [KafkaStreamService.java, kafka.topic.consumer.task-manager, taskmanagerListener]
+      near_line: 35
+    - fact: that property is set from TASK_MANAGER_OUTBOUND_TOPIC
+      all: [application.yml, TASK_MANAGER_OUTBOUND_TOPIC]
+      near_line: 62
+    - fact: only TaskComplete in its own namespace passes filterTasks
+      all: [KafkaStreamService.java, filterTasks, TaskComplete]
+      near_line: 45
+  evidence:
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/kafka/service/KafkaProducerService.java:14
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/kafka/service/KafkaStreamService.java:35
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/kafka/service/KafkaStreamService.java:47
+    - platform/subsystems/interface/src/main/resources/application.yml:60
+    - platform/subsystems/interface/src/main/resources/application.yml:62
+
+- id: if-surface-03
+  category: surface
+  component: interface
+  question: "Which gRPC services does interface call, which config properties hold their hosts, and which workflow-ops RPCs does it use?"
+  probes:
+    - {tool: component, arg: interface}
+    - {tool: search, arg: "interface gRPC channel config"}
+  expect:
+    - fact: the deployment-mgmt channel host is e5.platform.management.host
+      all: [GrpcChannelConfig.java, e5.platform.management.host]
+      near_line: 19
+    - fact: the workflow-ops channel host is e5.platform.workflow.host
+      all: [GrpcChannelConfig.java, e5.platform.workflow.host]
+      near_line: 23
+    - fact: the event-store channel host is e5.platform.eventstore.host
+      all: [GrpcChannelConfig.java, e5.platform.eventstore.host]
+      near_line: 27
+    - fact: workflow-ops is called with triggerWorkflowRun and getStateList
+      all: [WorkflowServiceImpl.java, triggerWorkflowRun, getStateList]
+    - fact: the event store is called with sendEvent
+      all: [TaskServiceImpl.java, emitToEventStore, sendEvent]
+  evidence:
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/grpc/config/GrpcChannelConfig.java:19
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/grpc/config/GrpcChannelConfig.java:23
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/grpc/config/GrpcChannelConfig.java:27
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/grpc/impl/WorkflowServiceImpl.java:115
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/grpc/impl/WorkflowServiceImpl.java:139
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/grpc/impl/TaskServiceImpl.java:482
+
+- id: wapi-surface-01
+  category: surface
+  component: workflow-api
+  question: "What are workflow-api's inbound surfaces: REST controllers, Kafka listener and scheduled jobs?"
+  probes:
+    - {tool: component, arg: workflow-api}
+    - {tool: search, arg: "workflow-api controllers KafkaListener Scheduled"}
+  expect:
+    - fact: SubmissionController accepts submissions in submitWorkflow
+      all: [SubmissionController.java, submitWorkflow, WorkflowSubmitResponse]
+      near_line: 82
+    - fact: StatusUpdateController takes platform webhooks under /v2/webhooks
+      all: [StatusUpdateController.java, handlePlatformWebhook, /v2/webhooks]
+    - fact: StatusUpdateConsumer listens on the kafka.topics.workflow-updates topic
+      all: [StatusUpdateConsumer.java, onWorkflowUpdate, kafka.topics.workflow-updates]
+      near_line: 44
+    - fact: RetryQueueProcessor polls pending retries on workflow.retry.poll-interval-ms
+      all: [RetryQueueProcessor.java, processPendingRetries, workflow.retry.poll-interval-ms]
+      near_line: 67
+  evidence:
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/inbound/controller/SubmissionController.java:82
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/inbound/controller/StatusUpdateController.java:42
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/inbound/controller/StatusUpdateController.java:71
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/inbound/consumer/StatusUpdateConsumer.java:42
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/service/core/RetryQueueProcessor.java:66
+
+- id: wapi-surface-02
+  category: surface
+  component: workflow-api
+  question: "What does workflow-api call or publish outbound: the platform HTTP call and the Kafka topics it produces to, with the config that names them?"
+  probes:
+    - {tool: component, arg: workflow-api}
+    - {tool: search, arg: "workflow-api Kafka producers platform client"}
+  expect:
+    - fact: the platform is called by HTTP POST to the configured GraphQL URL
+      all: [PlatformGraphQLClient.java, postForEntity, getGraphqlUrl]
+      near_line: 101
+    - fact: the call carries the StartWorkflow mutation
+      all: [PlatformGraphQLClient.java, START_WORKFLOW_MUTATION, startWorkflow]
+    - fact: audit events go to the topic from getEffectiveAuditEventsTopic
+      all: [AuditEventProducer.java, getEffectiveAuditEventsTopic]
+      near_line: 57
+    - fact: DLQ events go to the kafka.topics dlq topic
+      all: [DlqEventProducer.java, KafkaTopicsConfig, getDlq]
+    - fact: webhook requests go to the webhook-service topic
+      all: [WebhookServiceConfig.java, webhook-service, e5.webhook.requests]
+      near_line: 20
+  evidence:
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/integration/platform/PlatformGraphQLClient.java:37
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/integration/platform/PlatformGraphQLClient.java:100
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/integration/audit/AuditEventProducer.java:57
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/integration/dlq/DlqEventProducer.java:241
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/integration/notification/WebhookServiceConfig.java:16
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/integration/notification/WebhookServiceConfig.java:24
+
+# ============================== CHAIN (14) ==============================
+
+- id: if-chain-01
+  category: chain
+  component: interface
+  question: "When the scaleAppWorker mutation is accepted, what task does interface build (task type, task name, destination queue), where does it record it, and how does it send it?"
+  probes:
+    - {tool: flow, arg: scale-app-worker}
+    - {tool: contract, arg: scaleAppWorker}
+    - {tool: component, arg: interface}
+  expect:
+    - fact: the task is built and sent in createAndSendFbWorkerPodScalingTask
+      all: [FbWorkerPodScalingService.java, createAndSendFbWorkerPodScalingTask, sendTaskToTaskManager]
+    - fact: the task name (fbName) is FbWorkerPodScaleAppWorker
+      all: [FbWorkerPodScalingService.java, FB_WORKER_POD_SCALE_APP_WORKER]
+      near_line: 112
+    - fact: the task type is SCALE_APP_WORKER and it is recorded with performTask
+      all: [FbWorkerPodScalingService.java, SCALE_APP_WORKER, performTask]
+      near_line: 126
+    - fact: the destination virtual queue is the workflow-manager outbound queue property
+      all: [FbWorkerPodScalingService.java, workflowManagerVQ, task-workflowmanager-outbound]
+    - fact: the message is produced by KafkaProducerService to the task-manager topic
+      all: [KafkaProducerService.java, sendRequestToTaskManager, taskManagerTopic]
+      near_line: 22
+  evidence:
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/service/task/FbWorkerPodScalingService.java:43
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/service/task/FbWorkerPodScalingService.java:56
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/service/task/FbWorkerPodScalingService.java:94
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/service/task/FbWorkerPodScalingService.java:112
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/service/task/FbWorkerPodScalingService.java:129
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/kafka/service/KafkaProducerService.java:21
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/constants/InterfaceConstants.java:22
+
+- id: if-chain-02
+  category: chain
+  component: interface
+  question: "Where is an interface task record stored and updated: trace performTask and updateTaskResponse from interface through deployment-mgmt to the table."
+  probes:
+    - {tool: contract, arg: performTask}
+    - {tool: contract, arg: updateTaskResponse}
+    - {tool: impact, arg: interface_task}
+  expect:
+    - fact: interface calls performTask on the deployment-mgmt stub
+      all: [DeploymentManagementGrpcClient.java, performTask, deploymentManagementServiceBlockingStub]
+      near_line: 233
+    - fact: deployment-mgmt serves performTask with PerformTaskUseCase
+      all: [DeploymentManagementServiceImpl.java, performTask, PerformTaskUseCase]
+      near_line: 494
+    - fact: the use case saves through saveInterfaceTaskDetails
+      all: [PerformTaskUseCase.java, saveInterfaceTaskDetails]
+      near_line: 36
+    - fact: on TaskComplete interface's stream calls updateTaskResponse
+      all: [KafkaStreamService.java, updateTaskResponse, temporalToken]
+      near_line: 68
+    - fact: deployment-mgmt updates the row in UpdateTaskResponseUseCase via the interface task repository
+      all: [UpdateTaskResponseUseCase.java, interfaceTaskRepository, InterfaceTaskEntity]
+      near_line: 25
+  evidence:
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/grpc/client/DeploymentManagementGrpcClient.java:233
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/grpc/service/DeploymentManagementServiceImpl.java:491
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/domain/usecase/PerformTaskUseCase.java:36
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/data/repository/InterfaceTaskRepositoryImpl.java:11
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/kafka/service/KafkaStreamService.java:69
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/grpc/impl/TaskServiceImpl.java:442
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/domain/usecase/UpdateTaskResponseUseCase.java:25
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/data/entity/InterfaceTaskEntity.java:22
+
+- id: wm-chain-01
+  category: chain
+  component: workflow-manager
+  question: "How does workflow-manager handle a FbWorkerPodScaleAppWorker task for a single app: which deployment-mgmt RPCs does it call and what does it do next in the scale-down and no-scale-down cases?"
+  probes:
+    - {tool: flow, arg: scale-app-worker}
+    - {tool: contract, arg: FbWorkerPodScaleAppWorker}
+    - {tool: component, arg: workflow-manager}
+  expect:
+    - fact: the task is handled in processScaleAppWorkerTask
+      all: [WorkflowManagerTaskHandler.java, processScaleAppWorkerTask, FbScaleAppWorkerDTO]
+    - fact: it reads the current pod state with getFbWorkerPodDetails
+      all: [WorkflowManagerTaskHandler.java, getFbWorkerPodDetails, GetFbWorkerPodDetailsRequest]
+      near_line: 264
+    - fact: it saves a SCALE_APP_WORKER run with saveWorkflowManagerRunStatus
+      all: [WorkflowManagerTaskHandler.java, saveWorkflowManagerRunStatus, SCALE_APP_WORKER]
+    - fact: when scale-down is needed it calls sendScaleDownTasks
+      all: [WorkflowManagerTaskHandler.java, sendScaleDownTasks, scaleDownCount]
+      near_line: 333
+    - fact: otherwise it updates the GitHub config and calls sendRedeployTask
+      all: [WorkflowManagerTaskHandler.java, sendRedeployTask, SCALE_APP_WORKER_TASK_TYPE]
+      near_line: 380
+  evidence:
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:217
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:263
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:326
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:333
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:380
+
+- id: wm-chain-02
+  category: chain
+  component: workflow-manager
+  question: "During a scale-app-worker, what tasks does workflow-manager send out: task types, task names, target queues and the config key of the topic?"
+  probes:
+    - {tool: flow, arg: scale-app-worker}
+    - {tool: trace, arg: "ScaleAppWorkerService#sendRedeployTask"}
+    - {tool: trace, arg: "ScaleAppWorkerService#sendScaleDownTasks"}
+  expect:
+    - fact: the scale-down task has task type SCALE_DOWN_APP_WORKER_TASK_TYPE and fbName FB_NAME_SCALE_DOWN
+      all: [ScaleAppWorkerService.java, SCALE_DOWN_APP_WORKER_TASK_TYPE, FB_NAME_SCALE_DOWN]
+      near_line: 129
+    - fact: the constants resolve to fb-pod-scale-down and FbWorkerScaleDown
+      all: [WorkflowManagerConstants.java, fb-pod-scale-down, FbWorkerScaleDown]
+      near_line: 54
+    - fact: the redeploy task carries fbName DEPLOYMENT_ACTION
+      all: [ScaleAppWorkerService.java, createRedeployTask, DEPLOYMENT_ACTION]
+    - fact: the redeploy task is routed to the workflow-ops virtual queue from config
+      all: [ScaleAppWorkerService.java, createDestinationEndpoint, getWorkflowOpsVQueueName]
+      near_line: 662
+    - fact: both are produced to the topic named by taskManagerInboundEndPoint
+      all: [ScaleAppWorkerService.java, sendRedeployTask, getTaskManagerInboundEndPoint]
+  evidence:
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/service/scaling/ScaleAppWorkerService.java:96
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/service/scaling/ScaleAppWorkerService.java:127
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/service/scaling/ScaleAppWorkerService.java:131
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/service/scaling/ScaleAppWorkerService.java:572
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/service/scaling/ScaleAppWorkerService.java:605
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/service/scaling/ScaleAppWorkerService.java:664
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/constants/WorkflowManagerConstants.java:53
+
+- id: wm-chain-03
+  category: chain
+  component: workflow-manager
+  question: "How does workflow-manager receive the replies during a scale-app-worker (fb-worker scale-down completions and the workflow-ops deployment reply) and finish the task?"
+  probes:
+    - {tool: flow, arg: scale-app-worker}
+    - {tool: trace, arg: "TaskResponseHandler#accept"}
+  expect:
+    - fact: a workflow-ops DEPLOYMENT_ACTION reply is routed to completeScaleAppWorkerTask
+      all: [TaskResponseHandler.java, isDeploymentActionMessage, completeScaleAppWorkerTask]
+      near_line: 126
+    - fact: the reply is recognised by task type WORKFLOWOPS_RESPONSE_TASK_TYPE
+      all: [TaskResponseHandler.java, WORKFLOWOPS_RESPONSE_TASK_TYPE, DEPLOYMENT_ACTION]
+      near_line: 469
+    - fact: scale-down completions for a SCALE_APP_WORKER run go to handleScaleAppWorkerTaskCompleteCommand
+      all: [TaskResponseHandler.java, processScaleDownMessage, handleScaleAppWorkerTaskCompleteCommand]
+    - fact: after the last scale-down it sends the redeploy task
+      all: [TaskResponseHandler.java, isAllPodDeleted, sendRedeployTask]
+      near_line: 533
+    - fact: on the deployment reply it marks the run inactive and reports completion
+      all: [TaskResponseHandler.java, setWorkflowManagerStateInactive, sendTaskCompletedToTaskManager]
+      near_line: 407
+  evidence:
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/consumer/TaskResponseHandler.java:126
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/consumer/TaskResponseHandler.java:247
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/consumer/TaskResponseHandler.java:404
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/consumer/TaskResponseHandler.java:410
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/consumer/TaskResponseHandler.java:469
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/consumer/TaskResponseHandler.java:534
+
+- id: wm-chain-04
+  category: chain
+  component: workflow-manager
+  question: "Trace the DisableDeployment RPC from workflow-manager into workflow-ops down to the Kubernetes call."
+  probes:
+    - {tool: contract, arg: DisableDeployment}
+    - {tool: impact, arg: DisableDeployment}
+  expect:
+    - fact: workflow-manager calls disableDeployment on the WORKFLOW_OPS stub
+      all: [DisableDeploymentService.java, disableDeployment, WorkflowOpsBlockingStub]
+    - fact: workflow-ops serves it in DeploymentService.DisableDeployment
+      all: [deployment_service.py, DisableDeployment, ScaleDeploymentService]
+    - fact: disable_deployment resolves the deployment and scales it to zero
+      all: [scale_deployment.py, disable_deployment, scale_deployment]
+    - fact: the Kubernetes call is patch_namespaced_deployment_scale
+      all: [kubernetes_api.py, scale_deployment, patch_namespaced_deployment_scale]
+  evidence:
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/service/deployment/DisableDeploymentService.java:148
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/service/deployment/DisableDeploymentService.java:159
+    - platform/subsystems/workflow-ops/src/services/rpc/deployment_service.py:293
+    - platform/subsystems/workflow-ops/src/services/rpc/deployment_service.py:312
+    - platform/subsystems/workflow-ops/src/services/scale_deployment.py:130
+    - platform/subsystems/workflow-ops/src/services/scale_deployment.py:171
+    - platform/subsystems/workflow-ops/src/libs/kubernetes_api.py:643
+    - platform/subsystems/workflow-ops/src/libs/kubernetes_api.py:661
+
+- id: wops-chain-01
+  category: chain
+  component: workflow-ops
+  question: "How does workflow-ops process a DEPLOYMENT_ACTION task end to end: where is it picked up, what runs it, and how is completion reported back?"
+  probes:
+    - {tool: flow, arg: DEPLOYMENT_ACTION}
+    - {tool: component, arg: workflow-ops}
+  expect:
+    - fact: DEPLOYMENT_REQUEST is the constant for the DEPLOYMENT_ACTION task name
+      all: [constants.py, DEPLOYMENT_REQUEST, DEPLOYMENT_ACTION]
+      near_line: 15
+    - fact: the async handler runs deployment_request
+      all: [async_service.py, AsyncServiceHandler, deployment_request]
+    - fact: the state machine starts at handle_init_state
+      all: [async_workflow_service.py, deployment_request, handle_init_state]
+    - fact: task state is persisted through insertOpsTaskState
+      all: [async_workflow.py, insert_task_state, insertOpsTaskState]
+    - fact: completion is a TaskComplete with task type WorkflowOps on TASK_MANAGER_INBOUND_TOPIC
+      all: [async_task_manager.py, update_task_completion, TASK_COMPLETE, TASK_TYPE]
+  evidence:
+    - platform/subsystems/workflow-ops/src/constants.py:15
+    - platform/subsystems/workflow-ops/src/constants.py:134
+    - platform/subsystems/workflow-ops/src/polling_service.py:134
+    - platform/subsystems/workflow-ops/src/async_service.py:110
+    - platform/subsystems/workflow-ops/src/services/async_workflow_service.py:106
+    - platform/subsystems/workflow-ops/src/helpers/async_workflow.py:98
+    - platform/subsystems/workflow-ops/src/helpers/async_task_manager.py:259
+    - platform/subsystems/workflow-ops/src/helpers/async_task_manager.py:299
+
+- id: wops-chain-02
+  category: chain
+  component: workflow-ops
+  question: "Who calls the updateWorkflowSuspended RPC, and what does the server do with it?"
+  probes:
+    - {tool: contract, arg: updateWorkflowSuspended}
+    - {tool: impact, arg: updateWorkflowSuspended}
+  expect:
+    - fact: workflow-ops calls it from update_workflow_suspended_status
+      all: [workflow.py, update_workflow_suspended_status, updateWorkflowSuspended]
+    - fact: the host comes from WORKFLOW_MANAGER_SERVICE
+      all: [workflow.py, WORKFLOW_MANAGER_SERVICE, WorkflowManagerServiceStub]
+    - fact: workflow-manager serves it in WorkflowManagerImpl with UpdateWorkflowSuspendedUseCase
+      all: [WorkflowManagerImpl.java, updateWorkflowSuspended, UpdateWorkflowSuspendedUseCase]
+      near_line: 29
+    - fact: the use case edits the config YAML in GitHub
+      all: [UpdateWorkflowSuspendedUseCase.java, GitHubConfigService, updateYamlValuePreservingSource]
+  evidence:
+    - platform/subsystems/workflow-ops/src/helpers/workflow.py:484
+    - platform/subsystems/workflow-ops/src/helpers/workflow.py:540
+    - platform/subsystems/workflow-ops/src/helpers/workflow.py:553
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/service/WorkflowManagerImpl.java:25
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/server/usecase/UpdateWorkflowSuspendedUseCase.java:43
+
+- id: wops-chain-03
+  category: chain
+  component: workflow-ops
+  question: "Which services create PAUSE_RESUME_APP tasks, with what task type and queue, and which component handles them and updates the app status?"
+  probes:
+    - {tool: flow, arg: PAUSE_RESUME_APP}
+    - {tool: impact, arg: PAUSE_RESUME_APP}
+  expect:
+    - fact: workflow-ops creates it with task type E5_WF_MANAGER
+      all: [async_task_manager.py, create_pause_or_resume_task, E5_WF_MANAGER]
+    - fact: workflow-ops routes it to wfmanager_service_vq
+      all: [async_task_manager.py, PAUSE_RESUME_APP, wfmanager_service_vq]
+    - fact: interface creates it for PAUSE_OR_RESUME_APP with task type E5_WF_MANAGER
+      all: [TaskManagerHelperImpl.java, PAUSE_RESUME_APP, E5_WF_MANAGER]
+      near_line: 127
+    - fact: workflow-manager handles it in performPauseOrResumeApp
+      all: [WorkflowManagerTaskHandler.java, PAUSE_RESUME_APP, performPauseOrResumeApp]
+      near_line: 100
+    - fact: the app status is written by deployment-mgmt's UpdateAppStatusUseCase
+      all: [UpdateAppStatusUseCase.java, deploymentDetailsRepository, updateAppStatus]
+      near_line: 67
+  evidence:
+    - platform/subsystems/workflow-ops/src/helpers/async_task_manager.py:9
+    - platform/subsystems/workflow-ops/src/helpers/async_task_manager.py:51
+    - platform/subsystems/workflow-ops/src/helpers/async_task_manager.py:70
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/service/impl/TaskManagerHelperImpl.java:127
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:98
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:1426
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/domain/usecase/UpdateAppStatusUseCase.java:67
+
+- id: dms-chain-01
+  category: chain
+  component: deployment-mgmt
+  question: "What writes rows to the workflow_manager_state table: trace saveWorkflowManagerRunStatus from its caller to the entity, and name the other insert path."
+  probes:
+    - {tool: impact, arg: workflow_manager_state}
+    - {tool: contract, arg: saveWorkflowManagerRunStatus}
+  expect:
+    - fact: workflow-manager calls saveWorkflowManagerRunStatus
+      all: [WorkflowManagerTaskHandler.java, saveWorkflowManagerRunStatus, WorkflowManagerRunStatusRequest]
+    - fact: deployment-mgmt serves it with SaveWorkflowManagerRunStatusUseCase
+      all: [DeploymentManagementServiceImpl.java, saveWorkflowManagerRunStatus, SaveWorkflowManagerRunStatusUseCase]
+      near_line: 1254
+    - fact: the use case calls saveWorkflowManagerState on the repository
+      all: [SaveWorkflowManagerRunStatusUseCase.java, saveWorkflowManagerState]
+      near_line: 76
+    - fact: the repository persists WorkflowManagerStateEntity
+      all: [WorkflowManagerStateRepositoryImpl.java, saveWorkflowManagerState, WorkflowManagerStateEntity]
+      near_line: 18
+    - fact: group scale children are inserted by native SQL in insertChildren
+      all: [ScaleAppWorkerGroupChildRepositoryImpl.java, insertChildren, workflow_manager_state]
+  evidence:
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:326
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/grpc/service/DeploymentManagementServiceImpl.java:1252
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/domain/usecase/SaveWorkflowManagerRunStatusUseCase.java:76
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/data/repository/WorkflowManagerStateRepositoryImpl.java:18
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/data/repository/ScaleAppWorkerGroupChildRepositoryImpl.java:48
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/data/repository/ScaleAppWorkerGroupChildRepositoryImpl.java:80
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/data/entity/WorkflowManagerStateEntity.java:17
+
+- id: dms-chain-02
+  category: chain
+  component: deployment-mgmt
+  question: "Who calls the GetFbWorkerPodDetails RPC across the subsystems, and how does deployment-mgmt serve it down to the repository?"
+  probes:
+    - {tool: impact, arg: GetFbWorkerPodDetails}
+    - {tool: contract, arg: GetFbWorkerPodDetails}
+  expect:
+    - fact: workflow-manager calls it from the task handler
+      all: [WorkflowManagerTaskHandler.java, getFbWorkerPodDetails]
+      near_line: 263
+    - fact: interface calls it from its deployment-mgmt client
+      all: [DeploymentManagementGrpcClient.java, getFbWorkerPodDetails]
+      near_line: 69
+    - fact: workflow-ops calls it from get_fb_worker_pod_details
+      all: [async_workflow.py, get_fb_worker_pod_details, GetFbWorkerPodDetails]
+    - fact: deployment-mgmt serves it with GetFbWorkerPodDetailsUseCase
+      all: [DeploymentManagementServiceImpl.java, getFbWorkerPodDetails, GetFbWorkerPodDetailsUseCase]
+      near_line: 1530
+    - fact: the use case reads through findFbWorkerPodByDeploymentVersionIdAndAppName
+      all: [GetFbWorkerPodDetailsUseCase.java, findFbWorkerPodByDeploymentVersionIdAndAppName]
+      near_line: 53
+  evidence:
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:263
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/grpc/client/DeploymentManagementGrpcClient.java:69
+    - platform/subsystems/workflow-ops/src/helpers/async_workflow.py:418
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/grpc/service/DeploymentManagementServiceImpl.java:1527
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/domain/usecase/GetFbWorkerPodDetailsUseCase.java:52
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/data/repository/FbWorkerPodRepositoryImpl.java:21
+
+- id: dms-chain-03
+  category: chain
+  component: deployment-mgmt
+  question: "Trace DisableDssSubscription: which services call it, and which use case, repository method and table does deployment-mgmt use?"
+  probes:
+    - {tool: contract, arg: DisableDssSubscription}
+    - {tool: impact, arg: DisableDssSubscription}
+  expect:
+    - fact: workflow-manager calls disableDssSubscription from the task handler
+      all: [WorkflowManagerTaskHandler.java, disableDssSubscription, DisableDssSubscriptionResponse]
+      near_line: 783
+    - fact: workflow-ops calls it from disable_dss_subscription_async
+      all: [async_workflow.py, disable_dss_subscription_async, DisableDssSubscription]
+    - fact: deployment-mgmt serves it with DisableDssSubscriptionUseCase
+      all: [DeploymentManagementServiceImpl.java, disableDssSubscription, DisableDssSubscriptionUseCase]
+      near_line: 938
+    - fact: the use case calls disableSubscriptionByDeploymentVersionId
+      all: [DisableDssSubscriptionUseCase.java, disableSubscriptionByDeploymentVersionId]
+      near_line: 67
+    - fact: the repository updates DssSubscriptionEntity rows
+      all: [DssSubscriptionRepositoryImpl.java, disableSubscriptionByDeploymentVersionId, DssSubscriptionEntity]
+  evidence:
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:783
+    - platform/subsystems/workflow-ops/src/helpers/async_workflow.py:183
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/grpc/service/DeploymentManagementServiceImpl.java:935
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/domain/usecase/DisableDssSubscriptionUseCase.java:67
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/data/repository/DssSubscriptionRepositoryImpl.java:73
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/data/repository/DssSubscriptionRepositoryImpl.java:97
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/data/entity/DssSubscriptionEntity.java:22
+
+- id: wapi-chain-01
+  category: chain
+  component: workflow-api
+  question: "Trace a workflow submission from workflow-api into the platform: which GraphQL mutation, which interface handler, which workflow-ops RPC, and what finally triggers the run?"
+  probes:
+    - {tool: contract, arg: startWorkflow}
+    - {tool: impact, arg: TriggerWorkflowRun}
+    - {tool: component, arg: workflow-api}
+  expect:
+    - fact: SubmissionService submits through the platform client
+      all: [SubmissionService.java, platformClient, submitWorkflow]
+      near_line: 244
+    - fact: PlatformGraphQLClient sends the startWorkflow mutation
+      all: [PlatformGraphQLClient.java, START_WORKFLOW_MUTATION, startWorkflow]
+    - fact: interface's WorkflowController maps startWorkflow to triggerWorkflow
+      all: [WorkflowController.java, startWorkflow, triggerWorkflow]
+      near_line: 31
+    - fact: interface calls triggerWorkflowRun on the workflow-ops stub
+      all: [WorkflowServiceImpl.java, workflowOpsBlockingStub, triggerWorkflowRun]
+      near_line: 115
+    - fact: workflow-ops triggers the run by invoking a Lambda in trigger_workflow_run
+      all: [workflow.py, trigger_workflow_run, invoke_lambda]
+  evidence:
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/service/core/SubmissionService.java:244
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/integration/platform/PlatformGraphQLClient.java:47
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/controller/WorkflowController.java:30
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/grpc/impl/WorkflowServiceImpl.java:115
+    - platform/subsystems/workflow-ops/src/services/rpc/deployment_service.py:72
+    - platform/subsystems/workflow-ops/src/services/rpc/deployment_service.py:133
+    - platform/subsystems/workflow-ops/src/helpers/workflow.py:236
+    - platform/subsystems/workflow-ops/src/helpers/workflow.py:252
+
+- id: wapi-chain-02
+  category: chain
+  component: workflow-api
+  question: "How does a platform status update reach a workflow-api task row: both entry points, the service that processes it, how the task is found and where it is saved?"
+  probes:
+    - {tool: trace, arg: "StatusUpdateService#process"}
+    - {tool: impact, arg: tasks}
+    - {tool: component, arg: workflow-api}
+  expect:
+    - fact: the Kafka listener hands the event to StatusUpdateService.process with source KAFKA
+      all: [StatusUpdateConsumer.java, onWorkflowUpdate, statusUpdateService, UpdateSource]
+    - fact: the REST entry point is handlePlatformWebhook
+      all: [StatusUpdateController.java, handlePlatformWebhook]
+      near_line: 71
+    - fact: the task is looked up by run id with findByCurrentRunId
+      all: [StatusUpdateService.java, taskRepository, findByCurrentRunId]
+      near_line: 200
+    - fact: the Task entity maps to the tasks table
+      all: [Task.java, idx_tasks_task_id]
+      near_line: 19
+  evidence:
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/inbound/consumer/StatusUpdateConsumer.java:46
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/inbound/consumer/StatusUpdateConsumer.java:64
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/inbound/controller/StatusUpdateController.java:71
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/service/core/StatusUpdateService.java:89
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/service/core/StatusUpdateService.java:200
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/service/core/StatusUpdateService.java:279
+    - platform/subsystems/workflow-api/src/main/java/com/company/workflow/domain/task/Task.java:18
+
+# ============================== DEPLOY (6) ==============================
+
+- id: dms-deploy-01
+  category: deploy
+  component: deployment-mgmt
+  question: "Do the cron and metrics env keys in deployment-mgmt's prod config match the keys the code reads?"
+  probes:
+    - {tool: component, arg: deployment-mgmt}
+    - {tool: contract, arg: cron.scheduler.computeMetrics}
+    - {tool: contract, arg: cron.scheduler.compute_metrics}
+  expect:
+    - fact: the code reads cron.scheduler.compute_metrics and cron.scheduler.purge_metrics
+      all: [Main.java, cron.scheduler.compute_metrics, cron.scheduler.purge_metrics]
+      near_line: 28
+    - fact: the config sets cron.scheduler.computeMetrics and cron.scheduler.purgeMetrics instead
+      all: [prod-config.yaml, cron.scheduler.computeMetrics, cron.scheduler.purgeMetrics]
+      near_line: 47
+    - fact: the code gates the job on dynamic_scaling.compute_metrics.is_enabled
+      all: [MetricComputationSchedulerTask.java, dynamic_scaling.compute_metrics.is_enabled]
+      near_line: 23
+    - fact: the config sets dynamic_scaling.computeMetrics.isEnabled instead
+      all: [prod-config.yaml, dynamic_scaling.computeMetrics.isEnabled]
+      near_line: 52
+    - fact: cron.scheduler.populateRunRecords matches in both
+      all: [prod-config.yaml, cron.scheduler.populateRunRecords]
+      near_line: 44
+  evidence:
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/Main.java:27
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/Main.java:28
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/Main.java:29
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/scheduler/task/MetricComputationSchedulerTask.java:23
+    - platform/subsystems/deployment-mgmt/deployment-configs/prod-config.yaml:44
+    - platform/subsystems/deployment-mgmt/deployment-configs/prod-config.yaml:46
+    - platform/subsystems/deployment-mgmt/deployment-configs/prod-config.yaml:48
+    - platform/subsystems/deployment-mgmt/deployment-configs/prod-config.yaml:52
+
+- id: dms-deploy-02
+  category: deploy
+  component: deployment-mgmt
+  question: "How is deployment-mgmt deployed in prod: deployment name, image, replica count, and which DB pool and port keys does the config set that the code reads?"
+  probes:
+    - {tool: component, arg: deployment-mgmt}
+    - {tool: search, arg: "deployment-mgmt prod-config replicaCount"}
+  expect:
+    - fact: the deployment is named mgmt-service with the deployment-mgmt image
+      all: [prod-config.yaml, mgmt-service, e5-platform-ss-deployment-mgmt-service]
+      near_line: 3
+    - fact: replicaCount is set in the same config
+      all: [prod-config.yaml, e5-platform-ss-deployment-mgmt-service, replicaCount]
+    - fact: the Hikari pool size key is set in config
+      all: [prod-config.yaml, db.connection.hikari.maximumPoolSize]
+      near_line: 30
+    - fact: HibernateUtil reads that Hikari key
+      all: [HibernateUtil.java, db.connection.hikari.maximumPoolSize]
+      near_line: 171
+    - fact: grpc.service.port is set in config and read in Main
+      all: [prod-config.yaml, grpc.service.port]
+      near_line: 42
+  evidence:
+    - platform/subsystems/deployment-mgmt/deployment-configs/prod-config.yaml:1
+    - platform/subsystems/deployment-mgmt/deployment-configs/prod-config.yaml:5
+    - platform/subsystems/deployment-mgmt/deployment-configs/prod-config.yaml:30
+    - platform/subsystems/deployment-mgmt/deployment-configs/prod-config.yaml:42
+    - platform/subsystems/deployment-mgmt/deployment-configs/prod-config.yaml:56
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/utils/HibernateUtil.java:171
+    - platform/subsystems/deployment-mgmt/src/main/java/com/e5/deploymentservices/Main.java:42
+
+- id: wm-deploy-01
+  category: deploy
+  component: workflow-manager
+  question: "Which env vars does workflow-manager's prod config supply, which constants name them in code, and where does the gRPC port come from?"
+  probes:
+    - {tool: component, arg: workflow-manager}
+    - {tool: contract, arg: workflowManagerTopics}
+    - {tool: contract, arg: GRPC_SERVER_PORT}
+  expect:
+    - fact: the config supplies workflowManagerTopics with the three endpoint keys
+      all: [prod-config.yaml, workflowManagerTopics, taskManagerInboundEndPoint]
+      near_line: 24
+    - fact: the config supplies workflowManagerRpcInfo with the queue name and rpc servers
+      all: [prod-config.yaml, workflowManagerRpcInfo, taskVirtualQueueName]
+      near_line: 26
+    - fact: the code names those env vars as constants
+      all: [WorkflowManagerConstants.java, WORKFLOW_MANAGER_TOPICS_CONFIG, WORKFLOW_MANAGER_RPC_INFO_CONFIG]
+      near_line: 65
+    - fact: the gRPC port is read from GRPC_SERVER_PORT with DEFAULT_GRPC_PORT as fallback
+      all: [WorkflowManagerEngine.java, GRPC_SERVER_PORT, DEFAULT_GRPC_PORT]
+      near_line: 45
+    - fact: the deployment is workflow-manager-service with replicaCount set
+      all: [prod-config.yaml, workflow-manager-service, replicaCount]
+  evidence:
+    - platform/subsystems/workflow-manager/deployment-configs/prod-config.yaml:1
+    - platform/subsystems/workflow-manager/deployment-configs/prod-config.yaml:24
+    - platform/subsystems/workflow-manager/deployment-configs/prod-config.yaml:26
+    - platform/subsystems/workflow-manager/deployment-configs/prod-config.yaml:29
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/constants/WorkflowManagerConstants.java:64
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/constants/WorkflowManagerConstants.java:66
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/grpc/constants/WorkflowManagerConstants.java:124
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/WorkflowManagerEngine.java:45
+
+- id: wops-deploy-01
+  category: deploy
+  component: workflow-ops
+  question: "What does workflow-ops's prod config set for its task queue, Kafka topics and downstream hosts, which env vars are mandatory at startup, and what does the container run?"
+  probes:
+    - {tool: component, arg: workflow-ops}
+    - {tool: contract, arg: TASK_VIRTUAL_QUEUE}
+    - {tool: contract, arg: CONSUMER_SERVICE_INBOUND_TOPICS}
+  expect:
+    - fact: the task queue is e5_platform_workflow_ops_vq
+      all: [prod-config.yaml, TASK_VIRTUAL_QUEUE, e5_platform_workflow_ops_vq]
+      near_line: 40
+    - fact: the consumed topics include e5_prod_task_manager_response
+      all: [prod-config.yaml, CONSUMER_SERVICE_INBOUND_TOPICS, e5_prod_task_manager_response]
+      near_line: 55
+    - fact: the produce topic is e5_prod_task_manager_cmdq
+      all: [prod-config.yaml, TASK_MANAGER_INBOUND_TOPIC, e5_prod_task_manager_cmdq]
+      near_line: 41
+    - fact: startup validates mandatory env vars including the misspelled DEPLOYMENT_MANAMGENT_SERVICE
+      all: [server.py, validate_mandatory_envs, DEPLOYMENT_MANAMGENT_SERVICE]
+    - fact: the image runs src/server.py
+      all: [Dockerfile, grpc_tools.protoc, src/server.py]
+      near_line: 44
+  evidence:
+    - platform/subsystems/workflow-ops/deployment-configs/prod-config.yaml:39
+    - platform/subsystems/workflow-ops/deployment-configs/prod-config.yaml:41
+    - platform/subsystems/workflow-ops/deployment-configs/prod-config.yaml:43
+    - platform/subsystems/workflow-ops/deployment-configs/prod-config.yaml:55
+    - platform/subsystems/workflow-ops/src/server.py:51
+    - platform/subsystems/workflow-ops/src/server.py:62
+    - platform/subsystems/workflow-ops/Dockerfile:42
+    - platform/subsystems/workflow-ops/Dockerfile:46
+
+- id: if-deploy-01
+  category: deploy
+  component: interface
+  question: "Which env vars does interface's application.yml read, and which of them does the prod config set for the GraphQL path, task queues and downstream hosts?"
+  probes:
+    - {tool: component, arg: interface}
+    - {tool: contract, arg: INTERFACE_TASK_WORKFLOWMANAGER_OUTBOUND_QUEUE}
+    - {tool: contract, arg: GRAPHQL_PATH}
+  expect:
+    - fact: application.yml binds spring.graphql.path to GRAPHQL_PATH
+      all: [application.yml, GRAPHQL_PATH, graphql]
+      near_line: 8
+    - fact: the prod config sets GRAPHQL_PATH
+      all: [prod-config.yaml, GRAPHQL_PATH, interface-ss]
+    - fact: the workflow-manager queue property is bound to INTERFACE_TASK_WORKFLOWMANAGER_OUTBOUND_QUEUE
+      all: [application.yml, task-workflowmanager-outbound, INTERFACE_TASK_WORKFLOWMANAGER_OUTBOUND_QUEUE]
+      near_line: 33
+    - fact: the prod config sets the deployment-mgmt host
+      all: [prod-config.yaml, MANAGEMENT_SERVICE_HOST, mgmt-service-pl-subsystem]
+      near_line: 28
+    - fact: application.yml reads EVENT_STORE_HOST and EVENT_STORE_PORT for the event store
+      all: [application.yml, EVENT_STORE_HOST, EVENT_STORE_PORT]
+      near_line: 26
+  evidence:
+    - platform/subsystems/interface/src/main/resources/application.yml:8
+    - platform/subsystems/interface/src/main/resources/application.yml:26
+    - platform/subsystems/interface/src/main/resources/application.yml:27
+    - platform/subsystems/interface/src/main/resources/application.yml:33
+    - platform/subsystems/interface/deployment-configs/prod-config.yaml:19
+    - platform/subsystems/interface/deployment-configs/prod-config.yaml:27
+    - platform/subsystems/interface/deployment-configs/prod-config.yaml:41
+    - platform/subsystems/interface/deployment-configs/prod-config.yaml:67
+
+- id: wapi-deploy-01
+  category: deploy
+  component: workflow-api
+  question: "How is workflow-api configured to reach the platform and Kafka in prod: which env vars does the config declare, which properties consume them, and which port does it serve on?"
+  probes:
+    - {tool: component, arg: workflow-api}
+    - {tool: contract, arg: PLATFORM_GRAPHQL_URL}
+    - {tool: contract, arg: KAFKA_TOPIC_WORKFLOW_UPDATES}
+  expect:
+    - fact: the prod config declares PLATFORM_GRAPHQL_URL
+      all: [prod-config.yaml, PLATFORM_GRAPHQL_URL, PLATFORM_TOKEN_URI]
+      near_line: 76
+    - fact: application.yml binds platform.graphql-url to PLATFORM_GRAPHQL_URL
+      all: [application.yml, graphql-url, PLATFORM_GRAPHQL_URL]
+      near_line: 192
+    - fact: application.yml binds the workflow-updates topic to KAFKA_TOPIC_WORKFLOW_UPDATES
+      all: [application.yml, workflow-updates, KAFKA_TOPIC_WORKFLOW_UPDATES]
+      near_line: 127
+    - fact: the prod config also declares KAFKA_TOPIC_WORKFLOW_UPDATES_DLQ
+      all: [prod-config.yaml, KAFKA_TOPIC_WORKFLOW_UPDATES_DLQ]
+      near_line: 51
+    - fact: the server port comes from SERVER_PORT
+      all: [application.yml, SERVER_PORT]
+      near_line: 86
+  evidence:
+    - platform/subsystems/workflow-api/deployment-configs/prod-config.yaml:24
+    - platform/subsystems/workflow-api/deployment-configs/prod-config.yaml:48
+    - platform/subsystems/workflow-api/deployment-configs/prod-config.yaml:51
+    - platform/subsystems/workflow-api/deployment-configs/prod-config.yaml:74
+    - platform/subsystems/workflow-api/deployment-configs/prod-config.yaml:77
+    - platform/subsystems/workflow-api/src/main/resources/application.yml:86
+    - platform/subsystems/workflow-api/src/main/resources/application.yml:127
+    - platform/subsystems/workflow-api/src/main/resources/application.yml:192
+    - platform/subsystems/workflow-api/Dockerfile:45

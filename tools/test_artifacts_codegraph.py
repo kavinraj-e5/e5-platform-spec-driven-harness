@@ -392,6 +392,11 @@ def test_tier2_facts_name_the_ref_they_were_built_from():
         want = repos.get(f["repo"], {}).get("branch")
         if want and f["branch"] != want and not _same_commit(f["repo"], f["branch"], want):
             off.setdefault(f["repo"], (f["branch"], want))
+    # Compiling is opt-in (`e5 sync all --with-build`), so after a pin moves these facts are simply
+    # not rebuilt yet. They say so themselves (their branch); only a build that RAN on another
+    # branch than the indexed one needs a card.
+    state = json.loads((KB / "graph" / "build-state.json").read_text()) if (KB / "graph" / "build-state.json").is_file() else {}
+    off = {r: v for r, v in off.items() if state.get(r, {}).get("branch") == v[1]}
     for repo, (got, want) in off.items():
         card = KB / "disagreements" / "dms-latest-release-does-not-compile.md"
         assert repo == "deployment-mgmt" and card.is_file(), (

@@ -100,26 +100,26 @@ flows:
         via: task
         carries: FB_WORKER_POD_SCALE_APP_WORKER
         shows: FbWorkerPodScaleAppWorker
-        evidence: workflow-manager src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:120
+        evidence: workflow-manager src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:126
       - from: workflow-manager
         to: deployment-mgmt
         via: grpc
         carries: disableDssSubscription
         shows: disableDssSubscription
-        evidence: workflow-manager src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:260
+        evidence: workflow-manager src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:273
       - from: workflow-manager
         to: deployment-mgmt
         via: grpc
         carries: getFbWorkerPodDetails
         shows: getFbWorkerPodDetails
-        evidence: workflow-manager src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:263
+        evidence: workflow-manager src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:279
       - from: workflow-manager
         to: deployment-mgmt
         via: grpc
         carries: saveWorkflowManagerRunStatus
         shows: saveWorkflowManagerRunStatus
         condition: scale-down needed - parks phase SCALE_DOWN for the resume
-        evidence: workflow-manager src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:326
+        evidence: workflow-manager src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:366
       - from: workflow-manager
         to: fb-worker
         via: task
@@ -133,14 +133,14 @@ flows:
         carries: TaskComplete
         shows: TaskComplete
         condition: scale-down needed - one response per scale-down task
-        evidence: rf-fb-worker-core e5_rf_fb_worker_core/FBCore.py:579
+        evidence: rf-fb-worker-core e5_rf_fb_worker_core/FBCore.py:639
       - from: workflow-manager
         to: workflow-ops
         via: grpc
         carries: DisableDeployment
         shows: disableDeployment
         condition: on each scale-down response, once per pod
-        evidence: workflow-manager src/main/java/com/e5/consumer/TaskResponseHandler.java:491
+        evidence: workflow-manager src/main/java/com/e5/consumer/TaskResponseHandler.java:510
       - from: workflow-manager
         to: workflow-ops
         via: task
@@ -191,7 +191,7 @@ flows:
         via: task
         carries: ENABLE_DEPLOYMENT
         shows: ENABLE_DEPLOYMENT
-        evidence: workflow-manager src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:122
+        evidence: workflow-manager src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:128
       - from: workflow-manager
         to: workflow-ops
         via: grpc
@@ -205,21 +205,21 @@ flows:
         carries: SCALE_DOWN
         shows: sendScaleDownTasks
         condition: DISABLE_DEPLOYMENT - one task per replica to remove
-        evidence: workflow-manager src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:1292
+        evidence: workflow-manager src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:1435
       - from: fb-worker
         to: workflow-manager
         via: response
         carries: TaskComplete
         shows: TaskComplete
         condition: DISABLE_DEPLOYMENT
-        evidence: rf-fb-worker-core e5_rf_fb_worker_core/FBCore.py:579
+        evidence: rf-fb-worker-core e5_rf_fb_worker_core/FBCore.py:639
       - from: workflow-manager
         to: workflow-ops
         via: grpc
         carries: DisableDeployment
         shows: disableDeployment
         condition: DISABLE_DEPLOYMENT - once per completed pod
-        evidence: workflow-manager src/main/java/com/e5/consumer/TaskResponseHandler.java:562
+        evidence: workflow-manager src/main/java/com/e5/consumer/TaskResponseHandler.java:581
 
   - name: customer-webhook
     summary: >
@@ -393,7 +393,7 @@ flows:
         via: response
         carries: TaskComplete
         shows: TaskComplete
-        evidence: rf-fb-worker-core e5_rf_fb_worker_core/FBCore.py:579
+        evidence: rf-fb-worker-core e5_rf_fb_worker_core/FBCore.py:639
       - from: workflow-manager
         to: workflow-ops
         via: grpc

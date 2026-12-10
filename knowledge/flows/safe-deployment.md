@@ -2,13 +2,13 @@
 type: runtime-flow
 name: Safe deployment - what it does to DSS and to shared credential groups
 repo: e5-platform-ss-workflow-ops
-branch: release/v1.7.4
-commit: eb9acd0
+branch: release/v1.7.6
+commit: 5e151c7
 provenance: code
 verified: 2026-11-13
 prose_reviewed_at_commit: eb9acd0
 deployed_in_qa: v1.6.3
-deployment_lag: release/v1.7.4 available, v1.6.3 running
+deployment_lag: release/v1.7.6 available, v1.6.3 running
 ---
 
 > **This describes `release/v1.7.4`; QA was last observed running `v1.6.3`.** That

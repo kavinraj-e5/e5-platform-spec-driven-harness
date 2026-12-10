@@ -2,8 +2,8 @@
 type: subsystem
 name: Credential Distribution Service (CDS)
 repo: e5-ss-credential-distribution-service
-branch: release/v1.0.2
-commit: 14b6f6f
+branch: release/v1.0.8
+commit: 6436d35
 language: java
 build: gradle
 deployment: credential-distribution-service-ss

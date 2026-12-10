@@ -3,8 +3,8 @@ type: subsystem
 name: Dynamic Scaling Service (DSS)
 repo: e5-ss-dynamic-scaling-service
 repo_path: platform-whole-context/subsystem-workflow-interaction-support/e5-ss-dynamic-scaling-service
-branch: release/v1.3.2
-commit: 6f9a27d
+branch: release/v1.3.3
+commit: 98d8227
 language: java
 build: gradle
 deployment: dynamic-scaling-service-ss
@@ -18,7 +18,7 @@ called_by: [task-reader]
 provenance: code
 verified: 2026-10-04
 deployed_in_qa: v1.1.2
-deployment_lag: release/v1.3.2 available, v1.1.2 running
+deployment_lag: release/v1.3.3 available, v1.1.2 running
 prose_reviewed_at_commit: b0faafd
 ---
 

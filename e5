@@ -8,7 +8,7 @@ First time on a machine:
 What you use (in Claude Code: /e5-init, /e5-sync, /e5-feature, /e5-bugfix, /e5-update-knowledge-base):
   e5 init                     read the credentials file, verify git + JFrog and the tools
   e5 sync status              what moved since the last sync
-  e5 sync all [--no-fetch] [--no-build] [--force]
+  e5 sync all [--no-fetch] [--with-build] [--force]
                               mirror and check out every platform repo under platform/<system>/,
                               compile, run the extractors and pyright, rebuild the knowledge
                               base, run the gates
@@ -94,13 +94,16 @@ def main(argv):
                  ("build dependencies", ["build_graph.py", "extract"]),
                  ("consumer repos (customer workflows and apps)", ["consumers.py", "extract"]),
                  ("newest library releases (JFrog)", ["lib_versions.py", "extract"]),
-                 ("generated READMEs and dependencies.md", ["gen_system_readmes.py"])]
+                 ("generated READMEs and dependencies.md", ["gen_system_readmes.py"]),
+                 ("the graph: every surface per repo, cross-repo links, search index", ["../harness/build.py"])]
         if "--no-fetch" in rest:
             steps = [x for x in steps if x[1][0] != "mirror.py"]
-        if "--no-build" in rest:
+        # The compile step is opt-in. Measured 2026-12-06: at most 1.4% of call sites could
+        # gain from a compiled index, for about 30 minutes per full sync.
+        if "--with-build" not in rest:
             steps = [x for x in steps if x[1][0] != "build_step.py"]
         if "--force" in rest:      # re-read every repo, even those whose commit did not move
-            steps = [(l, [*a, "--force"] if a[0] in ("build_step.py", "call_graph.py") else a)
+            steps = [(l, [*a, "--force"] if a[0] in ("build_step.py", "call_graph.py", "../harness/build.py") else a)
                      for l, a in steps]
         # Advisory steps feed only the browsable checkouts and Level 2 (bytecode, the call
         # graph). One repo that does not compile, or a missing pyright, must not stop the
@@ -148,8 +151,14 @@ def main(argv):
     if cmd == "contest":   return sh(str(T / "contest.py"), *rest)
     if cmd == "serve":     return sh(str(T / "mcp_server.py"), *rest)
     if cmd == "fresh":
-        import kb_core as core
-        print(json.dumps(core.freshness(), indent=1)); return 0
+        sys.path.insert(0, str(KB))
+        from query import kb_nav as q
+        r = q.freshness()
+        for it in r["items"]:
+            print(f"  {it['repo']:32} {it['branch'] or '-':24} pin {it['pinned'] or '-':10} "
+                  f"qa {it['deployed_in_qa'] or '-':12} {('newer: ' + it['newer_release']) if it.get('newer_release') else ''}")
+        print(*[f"  ! {g}" for g in r["gaps"]], sep="\n")
+        return 0
 
     if cmd == "check":
         rc = 0
@@ -163,7 +172,9 @@ def main(argv):
                              ("estate-drift", "estate.py"),
                              ("card-patterns", "patterns.py"),
                              ("unserved-rpcs", "rpc_graph.py"),
-                             ("staleness", "check_staleness.py")):
+                             ("staleness", "check_staleness.py"),
+                             ("channels", "../gates/channels.py"),
+                             ("graph-flows", "../gates/flows.py")):
             print(f"\n=== {name} " + "=" * (60 - len(name)))
             r = sh(str(T / script),
                    *(["check"] if script in ("catalog.py", "build_graph.py",

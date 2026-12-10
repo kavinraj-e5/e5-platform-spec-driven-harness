@@ -64,9 +64,8 @@ def canonical(repo: dict) -> str | None:
     return f"{CANON_ORG}/{m.group(2)}"
 
 def ls_release_branches(repo_full: str) -> list[str]:
-    url = C.authed_url(repo_full)
-    r = subprocess.run(["git", "ls-remote", "--heads", url, "refs/heads/release/*"],
-                       capture_output=True, text=True, timeout=90)
+    r = subprocess.run(["git", "ls-remote", "--heads", C.plain_url(repo_full), "refs/heads/release/*"],
+                       capture_output=True, text=True, timeout=90, env=C.git_env())
     if r.returncode:
         raise RuntimeError(C.mask(r.stderr.strip()[:200]))
     return [l.split("refs/heads/")[-1] for l in r.stdout.splitlines() if "refs/heads/" in l]
@@ -175,15 +174,15 @@ def main():
         full = canonical(r)
         if not full: print(f"  {r['id']:22} SKIP (no remote)"); continue
         m = CACHE / f"{r['id']}.git"
-        url = C.authed_url(full)
+        url, env = C.plain_url(full), C.git_env()   # the token travels in the environment, never in argv
         try:
             if m.exists():
                 res = subprocess.run(["git", "-C", str(m), "fetch", "--prune", url,
                                       "+refs/heads/*:refs/heads/*"],
-                                     capture_output=True, text=True, timeout=300)
+                                     capture_output=True, text=True, timeout=300, env=env)
             else:
                 res = subprocess.run(["git", "clone", "--mirror", url, str(m)],
-                                     capture_output=True, text=True, timeout=600)
+                                     capture_output=True, text=True, timeout=600, env=env)
                 # `clone` PERSISTS the URL it was given into .git/config. Given an
                 # authenticated URL that writes the PAT to disk in 22 places, which
                 # breaks the rule that credentials are never written anywhere. Reset

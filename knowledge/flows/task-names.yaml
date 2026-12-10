@@ -24,7 +24,7 @@ rows:
     produced_at: src/main/java/e5/platform/ss/api/service/impl/TaskManagerHelperImpl.java:126
     handled_by: workflow-manager
     site: src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java
-    line: 98
+    line: 104
 
   - task_name: TERMINATE_WORKFLOW
     task_type: E5_WF_MANAGER
@@ -33,7 +33,7 @@ rows:
     produced_at: src/main/java/e5/platform/ss/api/service/impl/TaskManagerHelperImpl.java:152
     handled_by: workflow-manager
     site: src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java
-    line: 103
+    line: 109
 
   - task_name: SOFT_TERMINATE_WORKFLOW
     task_type: E5_WF_MANAGER
@@ -42,7 +42,7 @@ rows:
     produced_at: src/main/java/e5/platform/ss/api/service/impl/TaskManagerHelperImpl.java:156
     handled_by: workflow-manager
     site: src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java
-    line: 104
+    line: 110
 
   - task_name: FbWorkerPodScaleDown
     task_type: E5_WF_MANAGER
@@ -51,7 +51,7 @@ rows:
     produced_at: src/services/deployment_action/handle_scale_down_fb_workers.py:98 (sent by src/helpers/async_task_manager.py:132-138)
     handled_by: workflow-manager
     site: src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java
-    line: 109
+    line: 115
 
   - task_name: SCALE_UP_WORKER
     task_type: null
@@ -60,7 +60,7 @@ rows:
     produced_at: null
     handled_by: workflow-manager
     site: src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java
-    line: 111
+    line: 117
 
   - task_name: CREDENTIAL_RELEASE
     task_type: RELEASE_CREDENTIAL
@@ -69,7 +69,7 @@ rows:
     produced_at: src/main/java/e5/platform/ss/api/service/task/CredentialReleaseTaskService.java:152
     handled_by: workflow-manager
     site: src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java
-    line: 118
+    line: 124
 
   - task_name: FB_WORKER_POD_SCALE_APP_WORKER
     task_type: SCALE_APP_WORKER
@@ -78,7 +78,7 @@ rows:
     produced_at: src/main/java/e5/platform/ss/api/service/task/FbWorkerPodScalingService.java:112
     handled_by: workflow-manager
     site: src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java
-    line: 120
+    line: 126
 
   - task_name: ENABLE_DEPLOYMENT
     task_type: E5_WF_MANAGER
@@ -87,7 +87,7 @@ rows:
     produced_at: src/main/java/e5/platform/ss/scaling/service/ScaleEngineProcessor.java:438 (sent to task-manager at :370)
     handled_by: workflow-manager
     site: src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java
-    line: 122
+    line: 128
 
   - task_name: DISABLE_DEPLOYMENT
     task_type: E5_WF_MANAGER
@@ -96,7 +96,7 @@ rows:
     produced_at: src/main/java/e5/platform/ss/scaling/service/ScaleEngineProcessor.java:436 (sent to task-manager at :370)
     handled_by: workflow-manager
     site: src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java
-    line: 124
+    line: 130
 
   # ---- monitoring-service: switch on fbName
   - task_name: DEPLOYMENT_HEALTH_CHECK
@@ -181,4 +181,4 @@ rows:
     produced_at: src/main/java/com/e5/service/scaling/ScaleAppWorkerService.java:127 (also PodScaleDownService.java:263)
     handled_by: fb-worker
     site: e5_rf_fb_worker_core/api/keywords.py
-    line: 562
+    line: 555   # dispatches on taskType == "fb-pod-scale-down" (re-read at 3537825, release/v2.0.1)

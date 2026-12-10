@@ -3,8 +3,8 @@ type: subsystem
 name: RF FB Worker Core
 repo: e5-rf-fb-worker-core
 repo_path: platform-whole-context/platform-workflow-app-building/e5-rf-fb-worker-core
-branch: release/v1.1.14
-commit: 582647f
+branch: release/v2.0.1
+commit: 3537825
 language: python
 build: poetry
 deployment: "{app}-fb-worker-v1-01 — a separate image per app; scaled to 0 when idle"

@@ -25,36 +25,42 @@ DESCRIPTIONS = {
    "delivery), dependencies, the subsystem picture, which areas a kind of change touches, "
    "and how to traverse. Already injected at session start; call it again after a long "
    "conversation. Start every task here.",
+ "kb_search":
+   "Plain words -> where to start. Returns the likeliest components, then matching methods "
+   "(each as a card: what it calls, the constants it uses, what leaves the process), config and "
+   "deploy files, and page sections. Use it when you have a request but no name. A hit is a "
+   "pointer, never evidence: confirm with kb_component, kb_trace or the code.",
  "kb_read":
-   "Read one document under knowledge/ by PATH, e.g. 'subsystems/README.md', "
-   "'subsystems/workflow-ops.md', 'flows/task-and-event-flows.md'. A folder returns its "
-   "README and its contents. Not found returns what the folder does contain. No search: "
-   "follow the links from the overview and the READMEs.",
+   "One authored page under knowledge/ by path, a section at a time. Pages give purpose, "
+   "ownership and rationale; counts and locations come from the graph tools.",
  "kb_component":
-   "One component by exact name or alias (DSS, DMS, CDS, CCS...): its catalog entry "
-   "(system, kind, repo, role), its documents, the facts the extractors found at the "
-   "indexed release (entry points, RPCs, outbound calls, tables, handlers...), its task "
-   "routes and its build dependencies. Returns exactly what was extracted.",
+   "One component by name, alias or repo: every surface extracted from its code. Entry points "
+   "(RPC, REST, GraphQL, Kafka listener, scheduler, task poller), RPCs served and called (with "
+   "who serves them), Kafka sends and listens with the config key naming the topic and the "
+   "channel that joins it to the other end, tables, config keys, deploy files, libraries, and "
+   "its pages. `gaps` lists what was not indexed.",
  "kb_dependencies":
    "Build-file dependencies of a component or repo, in both directions, with versions.",
  "kb_flow":
-   "The path of one kind of task across subsystems, by flow name, task name or fbName "
-   "(exact). With no argument, lists the flows and task names.",
+   "One kind of task end to end, by flow, task name or fbName: the code sites that name it, in "
+   "every repo, and the authored hop order. With no argument, lists the flows.",
  "kb_contract":
-   "Every extracted declaration of an exact identifier: an RPC, proto service or message, "
-   "GraphQL field, table or event type, with file:line and commit, plus its document in "
-   "contracts/ or tables/. 'declared in' is not 'served by': repos copy protos.",
+   "An exact identifier: an RPC (who declares, serves and calls it, and what the server method "
+   "does), a message, a table (who reads and writes it), a config key (who reads it and which "
+   "files set it), a topic key or channel, a library (who pins which version), or a constant.",
  "kb_freshness":
-   "Which release each repo was indexed at, and which repos are not current. Check before "
-   "describing behaviour as current.",
+   "Per repo: the branch and commit indexed, the checkout, the newest release branch in the "
+   "mirror and what QA runs. `gaps` lists every repo that is behind, every failed extractor "
+   "and every page not re-read since its commit moved. Check before describing behaviour as current.",
  "kb_trace":
-   "Level 2: what one handler does inside its service, method by method, from the extracted "
-   "call graph (Java: declared-type resolution; Python: pyright). Give an exact name - "
-   "`Class#method`, `Class.method`, `module:func` or a full id - and optionally repo= (a repo "
-   "or component). Each step has repo@branch:path:line and the RPCs it calls or serves and "
-   "the Kafka/HTTP/Jenkins calls it makes at its own lines. direction='in' walks callers "
-   "instead. A name in several classes returns the candidates, not a guess. Use after "
-   "kb_component or kb_flow has named the handler.",
+   "From a method (`Class#method`, a function name, optionally repo=): everything it reaches, "
+   "nearest first. It follows calls inside the repo, into platform libraries, across an RPC "
+   "into the method that serves it, and across a Kafka channel into the listener, down to the "
+   "tables read and written. Each step has file:line, the constants and config keys it uses, "
+   "and the calls that could not be resolved.",
+ "kb_impact":
+   "The reverse of kb_trace: everything that reaches a method, an RPC or a table, across repos. "
+   "Use it for a blast radius.",
 }
 
 def _server(name: str):
@@ -99,34 +105,46 @@ def build():
     def kb_overview() -> dict:
         return nav.overview()
 
+    # The graph tools (query/kb_nav.py over graph/platform.db). Every answer is cut to a token
+    # budget: `next_page` continues it, `gaps` says what it does not cover.
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from query import kb_nav as q
+
+    @tool(description=DESCRIPTIONS["kb_search"])
+    def kb_search(query: str, kinds: list[str] | None = None, page: int | None = None) -> dict:
+        return q.search(query, kinds, page)
+
     @tool(description=DESCRIPTIONS["kb_read"])
-    def kb_read(path: str) -> dict:
-        return nav.read(path)
+    def kb_read(path: str, page: int | None = None) -> dict:
+        return q.read(path, page)
 
     @tool(description=DESCRIPTIONS["kb_component"])
-    def kb_component(name: str) -> dict:
-        return nav.component(name)
+    def kb_component(name: str, page: int | None = None) -> dict:
+        return q.component(name, page)
 
     @tool(description=DESCRIPTIONS["kb_dependencies"])
     def kb_dependencies(name: str) -> dict:
         return nav.dependencies(name)
 
     @tool(description=DESCRIPTIONS["kb_flow"])
-    def kb_flow(name: str | None = None) -> dict:
-        return nav.flow(name)
+    def kb_flow(name: str | None = None, page: int | None = None) -> dict:
+        return q.flow(name, page)
 
     @tool(description=DESCRIPTIONS["kb_contract"])
-    def kb_contract(identifier: str) -> dict:
-        return nav.contract(identifier)
+    def kb_contract(identifier: str, page: int | None = None) -> dict:
+        return q.contract(identifier, page)
 
     @tool(description=DESCRIPTIONS["kb_freshness"])
-    def kb_freshness() -> dict:
-        return nav.freshness()
+    def kb_freshness(page: int | None = None) -> dict:
+        return q.freshness(None, page)
 
     @tool(description=DESCRIPTIONS["kb_trace"])
-    def kb_trace(name: str, repo: str | None = None, depth: int = 3,
-                 direction: str = "out") -> dict:
-        return nav.trace(name, repo, depth, direction)
+    def kb_trace(name: str, repo: str | None = None, depth: int = 4, page: int | None = None) -> dict:
+        return q.trace(name, repo, depth, "out", page)
+
+    @tool(description=DESCRIPTIONS["kb_impact"])
+    def kb_impact(name: str, repo: str | None = None, depth: int = 4, page: int | None = None) -> dict:
+        return q.impact(name, repo, depth, page)
 
     return app
 
@@ -224,6 +242,17 @@ def main():
                   ("kb_freshness", nav.freshness),
                   ("kb_trace", lambda: nav.trace("WorkflowManagerTaskHandler#pollForTask",
                                                  depth=1))]
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        from query import kb_nav as q                 # the graph tools (need graph/platform.db)
+        checks = [c for c in checks if c[0] in ("kb_overview", "kb_dependencies")] + [
+            ("kb_read", lambda: q.read("subsystems/README.md")),
+            ("kb_component", lambda: q.component("workflow-manager")),
+            ("kb_flow", lambda: q.flow("DEPLOYMENT_ACTION")),
+            ("kb_contract", lambda: q.contract("UpdateFbWorkerPodDetails")),
+            ("kb_freshness", q.freshness),
+            ("kb_trace", lambda: q.trace("WorkflowManagerTaskHandler#pollForTask", depth=1)),
+            ("kb_impact", lambda: q.impact("deployment")),
+            ("kb_search", lambda: q.search("scale an app worker"))]
         total = 0
         for name, fn in checks:
             r = fn(); t = core.est_tokens(r); total += t

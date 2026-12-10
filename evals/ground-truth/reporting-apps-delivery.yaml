@@ -1,0 +1,941 @@
+# Ground truth: reporting, scaling and credentials, app development, platform delivery.
+# Every fact was read from code under platform/ (release-branch checkouts), never from knowledge/ or graph/.
+
+# ----------------------------------------------------------------------------- surface (15)
+
+- id: rad-surface-01
+  category: surface
+  component: event-store
+  question: Which gRPC service does event-store serve, and which Kafka topic config key does it produce the resulting event to?
+  probes:
+    - {tool: component, arg: event-store}
+    - {tool: search, arg: "event-store grpc service"}
+    - {tool: search, arg: "event-store kafka producer topic"}
+  expect:
+    - fact: event_store.proto declares EventStoreService with the single rpc sendEvent(PlatformEvent)
+      all: [event_store.proto, EventStoreService, sendEvent]
+    - fact: the service is implemented by the @GrpcService class PlatformEventStoreImpl
+      all: [PlatformEventStoreImpl, sendEvent]
+    - fact: KafkaProducerService sends to the topic named by kafka.producer.event-topic
+      all: [KafkaProducerService.java, kafka.producer.event-topic]
+    - fact: that key is filled from the EVENT_STORE_OUTBOUND_TOPIC environment variable
+      all: [EVENT_STORE_OUTBOUND_TOPIC, event-topic]
+  evidence:
+    - platform/reporting/event-store/src/main/proto/event_store.proto:46
+    - platform/reporting/event-store/src/main/java/e5/platform/ss/event/store/service/impl/PlatformEventStoreImpl.java:18
+    - platform/reporting/event-store/src/main/java/e5/platform/ss/event/store/kafka/service/KafkaProducerService.java:18
+    - platform/reporting/event-store/src/main/resources/application.yaml:13
+
+- id: rad-surface-02
+  category: surface
+  component: event-processor
+  question: Which Kafka listeners does event-processor have, which config key names each consumed topic, and which topic key does it produce to?
+  probes:
+    - {tool: component, arg: event-processor}
+    - {tool: search, arg: "event-processor KafkaListener topics"}
+    - {tool: search, arg: "event-processor kafka producer topic"}
+  expect:
+    - fact: webhookListener consumes the topic in spring.kafka.consumer.topic.event-store
+      all: [KafkaListenerService.java, webhookListener, spring.kafka.consumer.topic.event-store]
+    - fact: webhookResponseProcessor consumes the topic in spring.kafka.consumer.topic.action-consumer
+      all: [KafkaListenerService.java, webhookResponseProcessor, spring.kafka.consumer.topic.action-consumer]
+    - fact: the consumed topics come from KAFKA_CONSUMER_EVENT_STORE_TOPIC and KAFKA_CONSUMER_DB_ACTION_TOPIC
+      all: [KAFKA_CONSUMER_EVENT_STORE_TOPIC, KAFKA_CONSUMER_DB_ACTION_TOPIC]
+    - fact: KafkaProducerService.sendToKafka produces to spring.kafka.producer.topic.event-dispatch (KAFKA_PRODUCER_EVENT_DISPATCH_TOPIC)
+      all: [sendToKafka, spring.kafka.producer.topic.event-dispatch]
+  evidence:
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/KafkaListenerService.java:39
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/KafkaListenerService.java:62
+    - platform/reporting/event-processor/src/main/resources/application.yml:18
+    - platform/reporting/event-processor/src/main/resources/application.yml:26
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/KafkaProducerService.java:21
+
+- id: rad-surface-03
+  category: surface
+  component: event-processor
+  question: What scheduled job does event-processor run, and which deployment-mgmt RPCs does it call for webhooks and event status?
+  probes:
+    - {tool: component, arg: event-processor}
+    - {tool: search, arg: "event-processor scheduler cron failed webhook events"}
+    - {tool: search, arg: "event-processor deployment-mgmt grpc calls"}
+  expect:
+    - fact: SchedulerService.scheduleTaskWithCronExpression runs on the spring.scheduler.cron expression
+      all: [SchedulerService.java, scheduleTaskWithCronExpression, spring.scheduler.cron]
+    - fact: the scheduler fetches failed events through the getFailedEventsWebhooksList RPC
+      all: [GrpcServiceImpl.java, getFailedEventsWebhooksList]
+    - fact: webhooks are looked up with findWebhooksByEventTypeAndDeploymentVersionId
+      all: [GrpcServiceImpl.java, findWebhooksByEventTypeAndDeploymentVersionId]
+    - fact: event status rows are written with saveEventStatus and updateEventStatusById
+      all: [GrpcServiceImpl.java, saveEventStatus, updateEventStatusById]
+  evidence:
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/SchedulerService.java:67
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/impl/GrpcServiceImpl.java:132
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/impl/GrpcServiceImpl.java:34
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/impl/GrpcServiceImpl.java:112
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/impl/GrpcServiceImpl.java:125
+
+- id: rad-surface-04
+  category: surface
+  component: webhook-service
+  question: What does webhook-service consume from Kafka, which tables does it own, and which scheduled jobs does it run?
+  probes:
+    - {tool: component, arg: webhook-service}
+    - {tool: search, arg: "webhook-service KafkaListener scheduled tables"}
+  expect:
+    - fact: WebhookKafkaConsumer.consumeWebhookRequest listens on kafka.topics.webhook-requests
+      all: [WebhookKafkaConsumer.java, consumeWebhookRequest, kafka.topics.webhook-requests]
+    - fact: the Flyway init migration creates destinations, webhook_queue, webhook_dead_letters and url_sequences
+      all: [V1__init.sql, webhook_queue, webhook_dead_letters]
+    - fact: WebhookQueuePoller.poll runs on webhook.queue.poll-interval-ms
+      all: [WebhookQueuePoller.java, webhook.queue.poll-interval-ms]
+    - fact: WebhookQueueService.recoverStuckMessages runs on webhook.queue.stuck-recovery-interval-ms
+      all: [recoverStuckMessages, webhook.queue.stuck-recovery-interval-ms]
+    - fact: DeadLetterRetentionJob.cleanupExpiredDeadLetters runs on webhook.dead-letter.cleanup-cron
+      all: [DeadLetterRetentionJob.java, cleanupExpiredDeadLetters, webhook.dead-letter.cleanup-cron]
+  evidence:
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/inbound/consumer/WebhookKafkaConsumer.java:77
+    - platform/reporting/webhook-service/src/main/resources/db/migration/V1__init.sql:71
+    - platform/reporting/webhook-service/src/main/resources/db/migration/V1__init.sql:135
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/service/core/WebhookQueuePoller.java:163
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/service/queue/WebhookQueueService.java:194
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/service/deadletter/DeadLetterRetentionJob.java:40
+
+- id: rad-surface-05
+  category: surface
+  component: audit-service
+  question: Which Kafka topic key does audit-service consume, which tables does it own, and what scheduled job and REST endpoint does it have?
+  probes:
+    - {tool: component, arg: audit-service}
+    - {tool: search, arg: "audit-service KafkaListener archive schedule tables"}
+  expect:
+    - fact: CloudEventsAuditConsumer.consume listens on kafka.topics.audit-events
+      all: [CloudEventsAuditConsumer.java, kafka.topics.audit-events]
+    - fact: the init migration creates audit.events, audit.archive_log, audit.meta_audit_log and shedlock
+      all: [V1__init.sql, archive_log, meta_audit_log]
+    - fact: ArchiveService.runArchiveJob is scheduled by archive.schedule under a ShedLock lock
+      all: [ArchiveService.java, runArchiveJob, archive.schedule]
+    - fact: failed records are republished by AuditEventDeadLetterRecoverer to kafka.topics.audit-events-dlq
+      all: [AuditEventDeadLetterRecoverer.java, kafka.topics.audit-events-dlq]
+    - fact: the only REST controller is HealthController under /api/v1 with GET /health
+      all: [HealthController.java, /api/v1, /health]
+  evidence:
+    - platform/reporting/audit-service/src/main/java/com/healthcare/audit/consumer/CloudEventsAuditConsumer.java:90
+    - platform/reporting/audit-service/src/main/resources/db/migration/V1__init.sql:20
+    - platform/reporting/audit-service/src/main/resources/db/migration/V1__init.sql:113
+    - platform/reporting/audit-service/src/main/resources/db/migration/V1__init.sql:240
+    - platform/reporting/audit-service/src/main/java/com/healthcare/audit/service/ArchiveService.java:77
+    - platform/reporting/audit-service/src/main/java/com/healthcare/audit/consumer/AuditEventDeadLetterRecoverer.java:39
+    - platform/reporting/audit-service/src/main/java/com/healthcare/audit/controller/HealthController.java:21
+
+- id: rad-surface-06
+  category: surface
+  component: eventstore-client-sdk
+  question: How does eventstore-client-sdk send an event to the event store, and what must be configured first?
+  probes:
+    - {tool: component, arg: eventstore-client-sdk}
+    - {tool: search, arg: "eventstore client sdk dispatch event"}
+  expect:
+    - fact: EventStoreClient.dispatch publishes over Kafka through KafkaOutboundEndpoint, not over gRPC
+      all: [EventStoreClient.java, dispatch, KafkaOutboundEndpoint]
+    - fact: the destination is the endpoint set by EventStoreServiceConfig.loadConfigs
+      all: [EventStoreServiceConfig.java, loadConfigs]
+    - fact: the payload is validated against EventStoreInfo.schema.json before sending
+      all: [GenericJsonSchemaValidator, EventStoreInfo.schema.json]
+  evidence:
+    - platform/reporting/eventstore-client-sdk/src/main/java/e5/eventstoresdk/services/EventStoreClient.java:18
+    - platform/reporting/eventstore-client-sdk/src/main/java/e5/eventstoresdk/services/EventStoreClient.java:26
+    - platform/reporting/eventstore-client-sdk/src/main/java/e5/eventstoresdk/config/EventStoreServiceConfig.java:14
+    - platform/reporting/eventstore-client-sdk/src/main/java/e5/eventstoresdk/services/EventStoreClient.java:21
+
+- id: rad-surface-07
+  category: surface
+  component: dynamic-scaling
+  question: Which Kafka listeners does dynamic-scaling have and which environment variable names each topic?
+  probes:
+    - {tool: component, arg: dynamic-scaling}
+    - {tool: search, arg: "dynamic-scaling KafkaListener topics"}
+  expect:
+    - fact: ScalingEstimatorConsumer listens on the scaling estimator topic, KAFKA_TOPIC_SCALING_ESTIMATOR
+      all: [ScalingEstimatorConsumer.java, KAFKA_TOPIC_SCALING_ESTIMATOR]
+    - fact: MetricsConsumer listens on the task metrics topic, KAFKA_TOPIC_TASK_METRICS
+      all: [MetricsConsumer.java, KAFKA_TOPIC_TASK_METRICS]
+    - fact: CredentialEventConsumer listens on the RN credential events topic, KAFKA_TOPIC_RN_CREDENTIAL_EVENTS
+      all: [CredentialEventConsumer.java, KAFKA_TOPIC_RN_CREDENTIAL_EVENTS]
+    - fact: TaskManagerBatchConsumer listens on task-manager.kafka.consumer.topic, TASK_MANAGER_OUTBOUND_TOPIC
+      all: [TaskManagerBatchConsumer.java, task-manager.kafka.consumer.topic]
+  evidence:
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/consumer/ScalingEstimatorConsumer.java:64
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/consumer/MetricsConsumer.java:85
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/consumer/CredentialEventConsumer.java:64
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/consumer/TaskManagerBatchConsumer.java:38
+    - platform/subsystems/dynamic-scaling/src/main/resources/application.yaml:26
+    - platform/subsystems/dynamic-scaling/src/main/resources/application.yaml:38
+    - platform/subsystems/dynamic-scaling/src/main/resources/application.yaml:51
+    - platform/subsystems/dynamic-scaling/src/main/resources/application.yaml:81
+
+- id: rad-surface-08
+  category: surface
+  component: dynamic-scaling
+  question: Which scheduled jobs does dynamic-scaling run, and what outbound gRPC and HTTP calls do they make?
+  probes:
+    - {tool: component, arg: dynamic-scaling}
+    - {tool: search, arg: "dynamic-scaling scheduled jobs outbound calls"}
+  expect:
+    - fact: ScaleEngineScheduler.runScheduledScalingEngine runs on scale-engine.schedule.interval
+      all: [ScaleEngineScheduler.java, runScheduledScalingEngine, scale-engine.schedule.interval]
+    - fact: the scale engine polls deployment-mgmt with pollDynamicScalingRequests
+      all: [ScaleEngineService.java, pollDynamicScalingRequests]
+    - fact: CredentialAvailabilityCompute runs on app.credential-availability.schedule-interval-ms
+      all: [CredentialAvailabilityCompute.java, app.credential-availability.schedule-interval-ms]
+    - fact: it calls getAppCredentialInfo over gRPC and then POSTs through HttpAPIClient to app.credential-availability.api-url
+      all: [CredentialAvailabilityCompute.java, getAppCredentialInfo, HttpAPIClient]
+    - fact: all gRPC calls go to DeploymentManagementService on the db-mgmt-service channel through DssGrpcClient
+      all: [DssGrpcClient.java, DeploymentManagementService]
+  evidence:
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/scheduler/ScaleEngineScheduler.java:27
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/service/ScaleEngineService.java:82
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/scheduler/CredentialAvailabilityCompute.java:64
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/scheduler/CredentialAvailabilityCompute.java:112
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/scheduler/CredentialAvailabilityCompute.java:138
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/grpc/DssGrpcClient.java:39
+    - platform/subsystems/dynamic-scaling/src/main/proto/deployment_management.proto:14
+
+- id: rad-surface-09
+  category: surface
+  component: cds
+  question: Which gRPC service does the credential distribution service expose, and which Kafka topics and scheduled job feed it?
+  probes:
+    - {tool: component, arg: cds}
+    - {tool: search, arg: "credential distribution grpc service proto"}
+    - {tool: search, arg: "credential distribution service kafka listeners scheduler"}
+  expect:
+    - fact: credential_distribution.proto declares CredentialDistributionAdminService with rpc EvictSharedGroupMembers
+      all: [credential_distribution.proto, CredentialDistributionAdminService, EvictSharedGroupMembers]
+    - fact: it is served by GrpcCredentialDistributionAdminService
+      all: [GrpcCredentialDistributionAdminService, evictSharedGroupMembers]
+    - fact: TaskEventPayloadKafkaAdapter consumes task-manager.kafka.consumer.topic, KAFKA_TOPIC_CREDENTIAL_DISTRIBUTOR
+      all: [TaskEventPayloadKafkaAdapter.java, KAFKA_TOPIC_CREDENTIAL_DISTRIBUTOR]
+    - fact: CredentialEventKafkaAdapter consumes rn.kafka.credential-events.consumer.topic
+      all: [CredentialEventKafkaAdapter.java, rn.kafka.credential-events.consumer.topic]
+    - fact: SharedGroupMembersBackgroundJob.runJob refreshes on app.jobs.shared-group-members.interval-ms
+      all: [SharedGroupMembersBackgroundJob.java, app.jobs.shared-group-members.interval-ms]
+  evidence:
+    - platform/subsystems/credential-distribution-service/src/main/proto/credential_distribution.proto:9
+    - platform/subsystems/credential-distribution-service/src/main/java/e5/platform/ss/credentialdistribution/infrastructure/adapters/in/grpc/GrpcCredentialDistributionAdminService.java:28
+    - platform/subsystems/credential-distribution-service/src/main/java/e5/platform/ss/credentialdistribution/infrastructure/adapters/in/stream/TaskEventPayloadKafkaAdapter.java:41
+    - platform/subsystems/credential-distribution-service/src/main/resources/application.yaml:67
+    - platform/subsystems/credential-distribution-service/src/main/java/e5/platform/ss/credentialdistribution/infrastructure/adapters/in/stream/CredentialEventKafkaAdapter.java:48
+    - platform/subsystems/credential-distribution-service/src/main/java/e5/platform/ss/credentialdistribution/infrastructure/adapters/in/scheduler/SharedGroupMembersBackgroundJob.java:16
+
+- id: rad-surface-10
+  category: surface
+  component: credential-monitor
+  question: How does credential-monitor record that a pod fetched or released a credential, and which RPCs does it call to do so?
+  probes:
+    - {tool: component, arg: credential-monitor}
+    - {tool: search, arg: "credential-monitor pod credential fetched released event"}
+  expect:
+    - fact: CCSCredentialMonitor.start filters FETCHED and RELEASED PodCredentialEvent records off a Kafka stream
+      all: [CCSCredentialMonitor.java, PodCredentialEvent, listenStream]
+    - fact: a FETCHED event goes through addCredentialFetchEventToStore to the addAssignedCredentialToStore RPC
+      all: [addCredentialFetchEventToStore, addAssignedCredentialToStore]
+    - fact: a RELEASED event goes through updateCredentialReleasedEventToStore to the updateReleaseStatusToStore RPC
+      all: [updateCredentialReleasedEventToStore, updateReleaseStatusToStore]
+    - fact: both RPCs are declared on DeploymentManagementService in mgmt.proto
+      all: [mgmt.proto, addAssignedCredentialToStore, fetchActiveCredentialsFromStore]
+  evidence:
+    - platform/subsystems/credential-monitor/src/main/java/com/e5/service/monitors/CCSCredentialMonitor.java:89
+    - platform/subsystems/credential-monitor/src/main/java/com/e5/service/monitors/CCSCredentialMonitor.java:112
+    - platform/subsystems/credential-monitor/src/main/java/com/e5/client/MonitoringClientImpl.java:225
+    - platform/subsystems/credential-monitor/src/main/java/com/e5/client/MonitoringClientImpl.java:244
+    - platform/subsystems/credential-monitor/src/main/java/com/e5/client/MonitoringClientImpl.java:255
+    - platform/subsystems/credential-monitor/src/main/proto/mgmt.proto:199
+
+- id: rad-surface-11
+  category: surface
+  component: monitoring-service
+  question: Which gRPC service does monitoring-service serve, which background jobs does it start, and where does it send tasks?
+  probes:
+    - {tool: component, arg: monitoring-service}
+    - {tool: search, arg: "monitoring-service grpc service proto"}
+    - {tool: search, arg: "monitoring-service scheduler jobs task manager"}
+  expect:
+    - fact: monitor.proto declares MonitoringService with rpc reInitiateUpdateWfStatusJob, implemented by MonitoringServiceImpl
+      all: [MonitoringServiceImpl, reInitiateUpdateWfStatusJob]
+    - fact: GrpcServer starts the jobs through E5MonitorScheduler with Tasks.pollTask, updateWfRunStatus, resolveTask and wfNotStarted
+      all: [GrpcServer.java, E5MonitorScheduler, wfNotStarted]
+    - fact: the job kinds are the TaskType enum values such as WORKFLOW_NOT_STARTED and TASK_POLLER
+      all: [TaskType, WORKFLOW_NOT_STARTED, TASK_POLLER]
+    - fact: TaskAction.delegateTask produces a task to the task-manager command topic
+      all: [TaskAction.java, delegateTask, taskManagerCommandTopic]
+    - fact: it calls WorkflowManagerService.completeWorkflow on workflow-manager
+      all: [MonitoringClientImpl.java, completeWorkflow, WorkflowCompletionRequest]
+  evidence:
+    - platform/subsystems/monitoring-service/src/main/proto/monitor.proto:54
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/service/MonitoringServiceImpl.java:520
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/grpc/GrpcServer.java:49
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/grpc/GrpcServer.java:62
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/service/scheduler/task/TaskType.java:5
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/actions/TaskAction.java:37
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/client/MonitoringClientImpl.java:166
+
+- id: rad-surface-12
+  category: surface
+  component: fb-worker
+  question: Which platform task types does an fb-worker handle from the platform virtual queue, and which function dispatches them?
+  probes:
+    - {tool: component, arg: fb-worker}
+    - {tool: flow, arg: fb-pod-scale-down}
+    - {tool: search, arg: "fb-worker platform virtual queue task types"}
+  expect:
+    - fact: dispatch_platform_virtual_queue_phase in keywords.py checks and fetches platform tasks
+      all: [keywords.py, dispatch_platform_virtual_queue_phase]
+    - fact: it polls with isTaskAvailable and getFbStateTask on platform_task_handler
+      all: [platform_task_handler, isTaskAvailable, getFbStateTask]
+    - fact: it handles taskType fb-pod-scale-down and credential-release
+      all: [keywords.py, fb-pod-scale-down, credential-release]
+    - fact: platform_task_handler is an AKSTTaskHandler built from PLATFORM_GRPC_URL
+      all: [FBCore.py, AKSTTaskHandler, PLATFORM_GRPC_URL]
+    - fact: the queue name comes from the PLATFORM_VIRTUAL_QNAME environment variable
+      all: [settings.py, PLATFORM_VIRTUAL_QNAME]
+  evidence:
+    - platform/app-development/app-library/rf-fb-worker-core/e5_rf_fb_worker_core/api/keywords.py:498
+    - platform/app-development/app-library/rf-fb-worker-core/e5_rf_fb_worker_core/api/keywords.py:523
+    - platform/app-development/app-library/rf-fb-worker-core/e5_rf_fb_worker_core/api/keywords.py:542
+    - platform/app-development/app-library/rf-fb-worker-core/e5_rf_fb_worker_core/api/keywords.py:572
+    - platform/app-development/app-library/rf-fb-worker-core/e5_rf_fb_worker_core/api/keywords.py:598
+    - platform/app-development/app-library/rf-fb-worker-core/e5_rf_fb_worker_core/FBCore.py:95
+    - platform/app-development/app-library/rf-fb-worker-core/e5_rf_fb_worker_core/conf/settings.py:27
+
+- id: rad-surface-13
+  category: surface
+  component: non-rpa-worker-core
+  question: Which AKST RPCs does non-rpa-worker-core call to pull tasks, and how does it handle platform tasks such as scale-down?
+  probes:
+    - {tool: component, arg: non-rpa-worker-core}
+    - {tool: flow, arg: fb-pod-scale-down}
+    - {tool: search, arg: "non-rpa worker akst task service client"}
+  expect:
+    - fact: akst_service.proto declares TaskService with getTask and isTaskAvailable, called from AkstTaskServiceClient
+      all: [AkstTaskServiceClient.java, isTaskAvailable, getTask]
+    - fact: PlatformTaskDispatcher.dispatch branches on TASK_TYPE_SCALE_DOWN and TASK_TYPE_CREDENTIAL_RELEASE
+      all: [PlatformTaskDispatcher.java, TASK_TYPE_SCALE_DOWN, TASK_TYPE_CREDENTIAL_RELEASE]
+    - fact: handleScaleDown runs teardown and then sendPlatformTaskCompletionEvent
+      all: [handleScaleDown, sendPlatformTaskCompletionEvent]
+    - fact: TaskLoopRunner calls PlatformTaskDispatcher.dispatch inside the task loop
+      all: [TaskLoopRunner.java, PlatformTaskDispatcher]
+  evidence:
+    - platform/app-development/app-library/non-rpa-worker-core/src/main/proto/akst_service.proto:37
+    - platform/app-development/app-library/non-rpa-worker-core/src/main/java/e5/nonrpaworker/core/sdk/akst/client/AkstTaskServiceClient.java:79
+    - platform/app-development/app-library/non-rpa-worker-core/src/main/java/e5/nonrpaworker/core/sdk/akst/client/AkstTaskServiceClient.java:110
+    - platform/app-development/app-library/non-rpa-worker-core/src/main/java/e5/nonrpaworker/core/sdk/platform/PlatformTaskDispatcher.java:121
+    - platform/app-development/app-library/non-rpa-worker-core/src/main/java/e5/nonrpaworker/core/sdk/platform/PlatformTaskDispatcher.java:175
+    - platform/app-development/app-library/non-rpa-worker-core/src/main/java/e5/nonrpaworker/core/sdk/platform/PlatformTaskDispatcher.java:190
+    - platform/app-development/app-library/non-rpa-worker-core/src/main/java/e5/nonrpaworker/core/sdk/lifecycle/TaskLoopRunner.java:52
+
+- id: rad-surface-14
+  category: surface
+  component: ui-synthesizer
+  question: Which HTTP endpoints does the UI Synthesizer API expose, and which of them does its Python SDK call?
+  probes:
+    - {tool: component, arg: ui-synthesizer}
+    - {tool: search, arg: "ui synthesizer generate image endpoint sdk"}
+  expect:
+    - fact: UISynthesizerController exposes GenerateImage (GET) and GenerateImageBase64 (POST)
+      all: [UISynthesizerController.cs, GenerateImage, GenerateImageBase64]
+    - fact: UISynthesizerCacheController exposes DownloadImageCache
+      all: [UISynthesizerCacheController.cs, DownloadImageCache]
+    - fact: the SDK path constants are /GenerateImage and /buildcache/DownloadImageCache in UISynthesizerURLPath
+      all: [UISynthesizerURLPath, /buildcache/DownloadImageCache]
+    - fact: the SDK reads its base URL from HCHBUISYNTH_URL and calls generate_new_img and download_zip
+      all: [HCHBUISYNTH_URL, generate_new_img, download_zip]
+  evidence:
+    - platform/app-development/ui-synthesizer/E5.HCHB.UISynthesizer/E5.HCHB.UISyntheszier.API/E5.HCHB.UISyntheszier.API/Controllers/UISynthesizerController.cs:47
+    - platform/app-development/ui-synthesizer/E5.HCHB.UISynthesizer/E5.HCHB.UISyntheszier.API/E5.HCHB.UISyntheszier.API/Controllers/UISynthesizerController.cs:100
+    - platform/app-development/ui-synthesizer/E5.HCHB.UISynthesizer/E5.HCHB.UISyntheszier.API/E5.HCHB.UISynthesizer.API.CacheFile/Controllers/UISynthesizerCacheController.cs:43
+    - platform/app-development/ui-synthesizer/uisynth-sdk/hchbuisynthesizerclient/common/Constants.py:1
+    - platform/app-development/ui-synthesizer/uisynth-sdk/hchbuisynthesizerclient/utils/config.py:15
+    - platform/app-development/ui-synthesizer/uisynth-sdk/hchbuisynthesizerclient/utils/helper.py:33
+    - platform/app-development/ui-synthesizer/uisynth-sdk/hchbuisynthesizerclient/utils/helper.py:43
+
+- id: rad-surface-15
+  category: surface
+  component: app-sdk
+  question: How does app-sdk declare a function block, and which Gradle tasks does it provide for generating blocks and model classes?
+  probes:
+    - {tool: component, arg: app-sdk}
+    - {tool: search, arg: "app-sdk function block declaration gradle tasks"}
+  expect:
+    - fact: a function block is a class annotated @E5FunctionBlock listing delegators such as RobotFrameworkDelegator
+      all: [SampleFB.java, E5FunctionBlock, RobotFrameworkDelegator]
+    - fact: build.gradle defines generateClassesFromSchema running GenerateClassesFromSchema
+      all: [build.gradle, generateClassesFromSchema]
+    - fact: build.gradle defines buildYourBlocks running BuildYourBlock
+      all: [build.gradle, buildYourBlocks, BuildYourBlock]
+    - fact: the artifact group is e5.functionblock and the root project is AppSDK
+      all: [e5.functionblock, AppSDK]
+  evidence:
+    - platform/app-development/app-library/app-sdk/src/main/java/e5/appsdk/functionblock/SampleFB.java:7
+    - platform/app-development/app-library/app-sdk/build.gradle:35
+    - platform/app-development/app-library/app-sdk/build.gradle:43
+    - platform/app-development/app-library/app-sdk/build.gradle:17
+    - platform/app-development/app-library/app-sdk/settings.gradle:1
+
+# ----------------------------------------------------------------------------- chain (11)
+
+- id: rad-chain-01
+  category: chain
+  component: event-store
+  question: What happens inside event-store between receiving EventStoreService.sendEvent and the event landing on Kafka?
+  probes:
+    - {tool: component, arg: event-store}
+    - {tool: contract, arg: EventStoreService.sendEvent}
+    - {tool: search, arg: "event-store sendEvent cloud event kafka"}
+  expect:
+    - fact: PlatformEventStoreImpl.sendEvent converts the PlatformEvent to JSON and hands it to PlatformEventServiceImpl.processEvents
+      all: [PlatformEventStoreImpl.java, processEvents]
+    - fact: processEvents wraps it as a CloudEvent in buildCloudEvent
+      all: [PlatformEventServiceImpl.java, buildCloudEvent, CloudEvent]
+    - fact: the result is produced by KafkaProducerService.sendEvent to kafka.producer.event-topic
+      all: [KafkaProducerService.java, sendEvent, kafka.producer.event-topic]
+    - fact: a second entry, KafkaStreamService.kafkaEventListener, maps kafka.consumer.event-topic to the same outbound topic
+      all: [KafkaStreamService.java, kafkaEventListener, kafka.consumer.event-topic]
+  evidence:
+    - platform/reporting/event-store/src/main/java/e5/platform/ss/event/store/service/impl/PlatformEventStoreImpl.java:61
+    - platform/reporting/event-store/src/main/java/e5/platform/ss/event/store/service/impl/PlatformEventStoreImpl.java:63
+    - platform/reporting/event-store/src/main/java/e5/platform/ss/event/store/service/impl/PlatformEventServiceImpl.java:38
+    - platform/reporting/event-store/src/main/java/e5/platform/ss/event/store/kafka/service/KafkaProducerService.java:34
+    - platform/reporting/event-store/src/main/java/e5/platform/ss/event/store/kafka/service/KafkaStreamService.java:40
+    - platform/reporting/event-store/src/main/java/e5/platform/ss/event/store/kafka/service/KafkaStreamService.java:57
+
+- id: rad-chain-02
+  category: chain
+  component: event-processor
+  question: When event-processor receives a platform event from the event-store topic, how does it find the subscribed webhooks and hand the event to the webhook dispatcher?
+  probes:
+    - {tool: component, arg: event-processor}
+    - {tool: search, arg: "event-processor process platform event webhooks"}
+    - {tool: search, arg: "event-processor webhook dispatch event status"}
+  expect:
+    - fact: webhookListener passes the record to EventProcessorServiceImpl.processEvents
+      all: [webhookListener, EventProcessorServiceImpl, processEvents]
+    - fact: webhooks are resolved by deploymentVersionId through findWebhooksByEventTypeAndDeploymentVersionId
+      all: [getWebhooks, findWebhooksByEventTypeAndDeploymentVersionId]
+    - fact: without a deploymentVersionId it falls back to findWebhooksByEventTypeAndWorkflowDetails
+      all: [getWebhooksByWorkflowDetails, findWebhooksByEventTypeAndWorkflowDetails]
+    - fact: an EventStatus row is saved with status EMITTING through the saveEventStatus RPC before dispatch
+      all: [persistEventStatus, saveEventStatus, EMITTING]
+    - fact: a WebhookKafkaDTO is produced with sendToKafka to spring.kafka.producer.topic.event-dispatch
+      all: [WebhookKafkaDTO, sendToKafka, spring.kafka.producer.topic.event-dispatch]
+  evidence:
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/KafkaListenerService.java:46
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/impl/EventProcessorServiceImpl.java:69
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/impl/EventProcessorServiceImpl.java:77
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/impl/EventProcessorServiceImpl.java:96
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/impl/EventProcessorServiceImpl.java:102
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/impl/GrpcServiceImpl.java:34
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/impl/GrpcServiceImpl.java:69
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/impl/GrpcServiceImpl.java:112
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/KafkaProducerService.java:33
+
+- id: rad-chain-03
+  category: chain
+  component: event-processor
+  question: How does the webhook delivery status come back to event-processor, and what does it update for EMITTED versus REPROCESS?
+  probes:
+    - {tool: component, arg: event-processor}
+    - {tool: search, arg: "event-processor webhook response listener"}
+    - {tool: search, arg: "webhook delivery status return reprocess"}
+  expect:
+    - fact: webhookResponseProcessor reads a WebhookKafkaResponseDTO from the action-consumer topic and calls reprocessEvents
+      all: [webhookResponseProcessor, WebhookKafkaResponseDTO, reprocessEvents]
+    - fact: reprocessEvents splits on isScheduled into processReprocessingRequests and processRegularRequests
+      all: [processReprocessingRequests, processRegularRequests]
+    - fact: the event status is written back with the updateEventStatusById RPC
+      all: [updateEventStatus, updateEventStatusById]
+    - fact: the webhook is enabled or disabled with the updateWebhookStatusById RPC
+      all: [updateWebhookStatus, updateWebhookStatusById]
+    - fact: after a scheduled retry succeeds, pending events are refetched with getNotProcessedEventsByWebhookId and resent
+      all: [reprocessPendingEvents, getNotProcessedEventsByWebhookId]
+  evidence:
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/KafkaListenerService.java:62
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/KafkaListenerService.java:82
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/impl/EventProcessorServiceImpl.java:135
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/impl/EventProcessorServiceImpl.java:251
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/impl/EventProcessorServiceImpl.java:227
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/impl/EventProcessorServiceImpl.java:267
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/impl/GrpcServiceImpl.java:118
+    - platform/reporting/event-processor/src/main/java/e5/platform/ss/event/processor/service/impl/GrpcServiceImpl.java:125
+
+- id: rad-chain-04
+  category: chain
+  component: event-store
+  question: Which repos call EventStoreService.sendEvent, and from which method in each?
+  probes:
+    - {tool: impact, arg: EventStoreService.sendEvent}
+    - {tool: contract, arg: sendEvent}
+    - {tool: component, arg: event-store}
+  expect:
+    - fact: workflow-manager calls it from PlatformEventUtil.sendWorkflowPlatformEvent
+      all: [PlatformEventUtil.java, sendWorkflowPlatformEvent]
+    - fact: interface calls it from TaskServiceImpl.emitToEventStore
+      all: [TaskServiceImpl.java, emitToEventStore]
+    - fact: monitoring-service and credential-monitor call it from MonitoringClientImpl.emitEventToInterfaceLayer
+      all: [MonitoringClientImpl.java, emitEventToInterfaceLayer]
+    - fact: workflow-ops calls it from platform_event_client.py with the host in EVENT_STORE_SERVICE
+      all: [platform_event_client.py, EVENT_STORE_SERVICE]
+  evidence:
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/utility/PlatformEventUtil.java:66
+    - platform/subsystems/interface/src/main/java/e5/platform/ss/api/grpc/impl/TaskServiceImpl.java:482
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/client/MonitoringClientImpl.java:203
+    - platform/subsystems/credential-monitor/src/main/java/com/e5/client/MonitoringClientImpl.java:116
+    - platform/subsystems/workflow-ops/src/libs/platform_event_client.py:388
+    - platform/subsystems/workflow-ops/src/helpers/async_workflow.py:1025
+
+- id: rad-chain-05
+  category: chain
+  component: monitoring-service
+  question: When monitoring-service finds a workflow run that did not start, how does the event reach the event store and what is recorded afterwards?
+  probes:
+    - {tool: component, arg: monitoring-service}
+    - {tool: contract, arg: EventStoreService.sendEvent}
+    - {tool: search, arg: "workflow not started event emitted"}
+  expect:
+    - fact: sendWorkflowNotStartedEvent loads the runs with getAllYetToStartWorkflows
+      all: [sendWorkflowNotStartedEvent, getAllYetToStartWorkflows]
+    - fact: emitPlatformEventAndUpdateDB calls MonitoringClientImpl.emitEventToInterfaceLayer
+      all: [emitPlatformEventAndUpdateDB, emitEventToInterfaceLayer]
+    - fact: emitEventToInterfaceLayer calls sendEvent on an EventStoreServiceGrpc blocking stub from ProtoFactory
+      all: [MonitoringClientImpl.java, EventStoreServiceGrpc, sendEvent]
+    - fact: the run is then marked EMITTED with updateWorkflowEventEmittedStatus, the updateWfRunEventStatus RPC
+      all: [updateWorkflowEventEmittedStatus, updateWfRunEventStatus]
+  evidence:
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/service/MonitoringServiceImpl.java:88
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/service/MonitoringServiceImpl.java:106
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/service/MonitoringServiceImpl.java:240
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/service/MonitoringServiceImpl.java:242
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/client/MonitoringClientImpl.java:59
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/client/MonitoringClientImpl.java:170
+    - platform/subsystems/monitoring-service/src/main/java/com/e5/client/MonitoringClientImpl.java:203
+
+- id: rad-chain-06
+  category: chain
+  component: webhook-service
+  question: How does a webhook request travel through webhook-service from the Kafka message to the customer's HTTP endpoint and its final status?
+  probes:
+    - {tool: component, arg: webhook-service}
+    - {tool: search, arg: "webhook-service kafka consumer ingestion"}
+    - {tool: search, arg: "webhook delivery queue poller retry dead letter"}
+  expect:
+    - fact: consumeWebhookRequest calls WebhookIngestionService.process for each destination id
+      all: [consumeWebhookRequest, WebhookIngestionService, process]
+    - fact: ingestion persists a WebhookQueue row through webhookQueueRepository.save
+      all: [WebhookIngestionService.java, webhookQueueRepository, WebhookQueue]
+    - fact: WebhookQueuePoller.poll claims rows with pollReadyWebhooks and calls WebhookHttpClient.deliver
+      all: [WebhookQueuePoller.java, pollReadyWebhooks, deliver]
+    - fact: success is recorded with markAsDelivered and a retryable failure with markAsRetrying
+      all: [WebhookQueueService, markAsDelivered, markAsRetrying]
+    - fact: exhausted retries go through RetryExhaustionHandler.handleExhaustion and DeadLetterEventPublisher.publishDeadLetterEvent
+      all: [handleExhaustion, publishDeadLetterEvent]
+  evidence:
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/inbound/consumer/WebhookKafkaConsumer.java:116
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/service/core/WebhookIngestionService.java:203
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/service/core/WebhookQueuePoller.java:172
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/service/core/WebhookQueuePoller.java:257
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/service/core/WebhookQueuePoller.java:326
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/service/core/WebhookQueuePoller.java:388
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/service/core/WebhookQueuePoller.java:416
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/service/core/WebhookQueuePoller.java:420
+
+- id: rad-chain-07
+  category: chain
+  component: audit-service
+  question: How does an audit event raised by webhook-service end up stored by audit-service?
+  probes:
+    - {tool: component, arg: audit-service}
+    - {tool: component, arg: webhook-service}
+    - {tool: search, arg: "webhook-service audit event kafka producer"}
+  expect:
+    - fact: webhook-service AuditKafkaProducer.publish sends to the topic from the audit.topic property (AUDIT_TOPIC)
+      all: [AuditKafkaProducer.java, publish, auditTopic]
+    - fact: both sides default the topic to e5.audit.events
+      all: [e5.audit.events, AUDIT_TOPIC]
+    - fact: audit-service CloudEventsAuditConsumer.consume validates and maps the CloudEvent and calls EventProcessingService.process
+      all: [CloudEventsAuditConsumer.java, cloudEventMapper, eventProcessingService]
+    - fact: EventProcessingServiceImpl enriches the event and saves it through AuditEventRepository
+      all: [EventProcessingServiceImpl.java, AuditEventRepository, enrich]
+    - fact: after saving it calls NotificationHubPublisher.publishIfRealTimeAlert
+      all: [NotificationHubPublisher, publishIfRealTimeAlert]
+  evidence:
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/integration/audit/AuditKafkaProducer.java:77
+    - platform/reporting/webhook-service/src/main/java/com/webhook/service/integration/audit/AuditKafkaProducer.java:94
+    - platform/reporting/webhook-service/src/main/resources/application.yml:181
+    - platform/reporting/audit-service/src/main/resources/application.yml:103
+    - platform/reporting/audit-service/src/main/java/com/healthcare/audit/consumer/CloudEventsAuditConsumer.java:121
+    - platform/reporting/audit-service/src/main/java/com/healthcare/audit/consumer/CloudEventsAuditConsumer.java:124
+    - platform/reporting/audit-service/src/main/java/com/healthcare/audit/service/impl/EventProcessingServiceImpl.java:77
+    - platform/reporting/audit-service/src/main/java/com/healthcare/audit/service/impl/EventProcessingServiceImpl.java:80
+    - platform/reporting/audit-service/src/main/java/com/healthcare/audit/service/impl/EventProcessingServiceImpl.java:84
+
+- id: rad-chain-08
+  category: chain
+  component: dynamic-scaling
+  question: How does a workload report on Kafka become a scaling request in dynamic-scaling, and which RPC records the decision?
+  probes:
+    - {tool: component, arg: dynamic-scaling}
+    - {tool: search, arg: "dynamic-scaling workload report kafka consumer"}
+    - {tool: search, arg: "dynamic-scaling scaling estimator decision"}
+  expect:
+    - fact: ScalingEstimatorConsumer.listen passes the batch to ScalingEstimatorService.evaluate
+      all: [ScalingEstimatorConsumer.java, ScalingEstimatorService, evaluate]
+    - fact: evaluate first filters deployments with the checkDssSubscription RPC
+      all: [ScalingEstimatorService.java, checkDssSubscription]
+    - fact: it then loads replica bounds and metrics with the getScalingInfo RPC
+      all: [ScalingEstimatorService.java, getScalingInfo]
+    - fact: the decision is recorded as ProcessDssTaskRequest items through the createDssTask RPC
+      all: [ProcessDssTaskRequest, createDssTask]
+  evidence:
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/consumer/ScalingEstimatorConsumer.java:84
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/service/ScalingEstimatorService.java:50
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/service/ScalingEstimatorService.java:218
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/service/ScalingEstimatorService.java:228
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/service/ScalingEstimatorService.java:203
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/grpc/DssGrpcClient.java:138
+    - platform/subsystems/dynamic-scaling/src/main/resources/application.yaml:38
+
+- id: rad-chain-09
+  category: chain
+  component: dynamic-scaling
+  question: How does dynamic-scaling turn a stored scaling request into a task for task-manager, and how is the task's completion written back?
+  probes:
+    - {tool: component, arg: dynamic-scaling}
+    - {tool: search, arg: "dynamic-scaling scale engine task manager"}
+    - {tool: search, arg: "dynamic-scaling task complete update"}
+  expect:
+    - fact: ScaleEngineService.executeScalingEngine polls requests and calls ScaleEngineProcessor.buildAndSendToTaskManager
+      all: [ScaleEngineService.java, executeScalingEngine, buildAndSendToTaskManager]
+    - fact: the processor builds a TaskTransport named DYNAMIC_SCALING with TaskManagerProtocolBuilder.buildTaskTransport
+      all: [ScaleEngineProcessor.java, buildTaskTransport, DYNAMIC_SCALING]
+    - fact: KafkaProducerService.sendRequestToTaskManager produces it to task-manager.kafka.producer.topic (TASK_MANAGER_INBOUND_TOPIC)
+      all: [sendRequestToTaskManager, task-manager.kafka.producer.topic]
+    - fact: TaskManagerBatchConsumer keeps only TaskComplete messages for its namespace using TaskManagerTaskCompletePredicate
+      all: [TaskManagerBatchConsumer.java, TaskManagerTaskCompletePredicate]
+    - fact: TaskManagerDssUpdateService.handleTaskCompleteBatch writes the result with the updateDssTask RPC
+      all: [TaskManagerDssUpdateService, handleTaskCompleteBatch, updateDssTask]
+  evidence:
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/service/ScaleEngineService.java:77
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/service/ScaleEngineService.java:171
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/service/ScaleEngineProcessor.java:360
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/service/ScaleEngineProcessor.java:370
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/kafka/service/KafkaProducerService.java:24
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/consumer/TaskManagerBatchConsumer.java:45
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/kafka/service/TaskManagerDssUpdateService.java:84
+    - platform/subsystems/dynamic-scaling/src/main/java/e5/platform/ss/scaling/grpc/DssGrpcClient.java:185
+
+- id: rad-chain-10
+  category: chain
+  component: cds
+  question: When the credential distribution service receives a workload report from Kafka, how does that lead to a change of an fb-worker's max replicas?
+  probes:
+    - {tool: component, arg: cds}
+    - {tool: search, arg: "credential distribution workload report kafka consumer"}
+    - {tool: search, arg: "credential distribution planner max replicas"}
+  expect:
+    - fact: TaskEventPayloadKafkaAdapter.consume passes the AkstWorkloadRequest to TaskDomainService.processTask
+      all: [TaskEventPayloadKafkaAdapter.java, AkstWorkloadRequest, processTask]
+    - fact: processTask caches the tasks and calls CredentialDistributionPlannerService.planDeploymentAsync
+      all: [TaskDomainService.java, saveTasks, planDeploymentAsync]
+    - fact: the planner's publishMaxReplicas calls updateMaxReplicas on UpdateWorkerPodMaxReplicasPort
+      all: [CredentialDistributionPlannerService.java, publishMaxReplicas, updateMaxReplicas]
+    - fact: DeploymentManagementGrpcAdapter implements it with the updateFbWorkerPodDetails RPC
+      all: [DeploymentManagementGrpcAdapter.java, updateFbWorkerPodDetails]
+    - fact: each plan is also logged with the savePlanExecution RPC
+      all: [DeploymentManagementGrpcAdapter.java, savePlanExecution]
+  evidence:
+    - platform/subsystems/credential-distribution-service/src/main/java/e5/platform/ss/credentialdistribution/infrastructure/adapters/in/stream/TaskEventPayloadKafkaAdapter.java:52
+    - platform/subsystems/credential-distribution-service/src/main/java/e5/platform/ss/credentialdistribution/application/service/TaskDomainService.java:36
+    - platform/subsystems/credential-distribution-service/src/main/java/e5/platform/ss/credentialdistribution/application/service/TaskDomainService.java:37
+    - platform/subsystems/credential-distribution-service/src/main/java/e5/platform/ss/credentialdistribution/application/service/CredentialDistributionPlannerService.java:270
+    - platform/subsystems/credential-distribution-service/src/main/java/e5/platform/ss/credentialdistribution/application/service/CredentialDistributionPlannerService.java:293
+    - platform/subsystems/credential-distribution-service/src/main/java/e5/platform/ss/credentialdistribution/infrastructure/adapters/out/grpc/DeploymentManagementGrpcAdapter.java:101
+    - platform/subsystems/credential-distribution-service/src/main/java/e5/platform/ss/credentialdistribution/infrastructure/adapters/out/grpc/DeploymentManagementGrpcAdapter.java:151
+
+- id: rad-chain-11
+  category: chain
+  component: fb-worker
+  question: How is an fb-pod-scale-down task handled inside an fb-worker, and where does its completion go?
+  probes:
+    - {tool: flow, arg: fb-pod-scale-down}
+    - {tool: component, arg: fb-worker}
+    - {tool: search, arg: "fb-worker platform task completion event"}
+  expect:
+    - fact: workflow-manager PodScaleDownService creates the TaskCreate with task type fb-pod-scale-down
+      all: [PodScaleDownService.java, SCALE_DOWN_TASK_TYPE]
+    - fact: the worker runs execute_teardown_with_error_handling with TRIGGER_SCALE_DOWN, skipped during pre-init
+      all: [keywords.py, execute_teardown_with_error_handling, TRIGGER_SCALE_DOWN]
+    - fact: completion is sent by send_platform_task_completion_event through platform_task_completion_pipeline and route_task
+      all: [FBCore.py, send_platform_task_completion_event, route_task]
+    - fact: the completion's topicName is PLATFORM_FB_OUTBOUND_COMMAND_TOPIC
+      all: [transform_platform_completion_response, PLATFORM_FB_OUTBOUND_COMMAND_TOPIC]
+    - fact: workflow-manager TaskResponseHandler recognises the reply by FB_POD_SCALE_DOWN_TASK_TYPE
+      all: [TaskResponseHandler.java, FB_POD_SCALE_DOWN_TASK_TYPE]
+  evidence:
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/service/PodScaleDownService.java:263
+    - platform/app-development/app-library/rf-fb-worker-core/e5_rf_fb_worker_core/api/keywords.py:572
+    - platform/app-development/app-library/rf-fb-worker-core/e5_rf_fb_worker_core/api/keywords.py:580
+    - platform/app-development/app-library/rf-fb-worker-core/e5_rf_fb_worker_core/api/keywords.py:585
+    - platform/app-development/app-library/rf-fb-worker-core/e5_rf_fb_worker_core/FBCore.py:656
+    - platform/app-development/app-library/rf-fb-worker-core/e5_rf_fb_worker_core/FBCore.py:672
+    - platform/app-development/app-library/rf-fb-worker-core/e5_rf_fb_worker_core/FBCore.py:677
+    - platform/subsystems/workflow-manager/src/main/java/com/e5/consumer/TaskResponseHandler.java:146
+
+# ----------------------------------------------------------------------------- deploy (10)
+
+- id: rad-deploy-01
+  category: deploy
+  component: devops-pipeline
+  question: In the platform-subsystem Helm chart, where do replicas and resources come from, and does the Deployment define liveness or readiness probes?
+  probes:
+    - {tool: component, arg: devops-pipeline}
+    - {tool: search, arg: "platform-subsystem helm chart deployment replicas resources probes"}
+  expect:
+    - fact: replicas is .Values.replicaCount in the chart's deployment.yaml
+      all: [platform-subsystem, deployment.yaml, replicaCount]
+    - fact: container resources are rendered from .Values.resources
+      all: [deployment.yaml, .Values.resources]
+    - fact: the template has no pod probes; the only health check is the ALB ingress annotation on /grpc.health.v1.Health/Check
+      all: [deployment.yaml, healthcheck-path, grpc.health.v1.Health]
+    - fact: the Deployment and Service are named by chart.getDeploymentName, the service name plus pl-subsystem
+      all: [_helpers.tpl, chart.getDeploymentName, pl-subsystem]
+  evidence:
+    - platform/platform-delivery/devops-pipeline/platform-subsystem/chart/templates/deployment.yaml:26
+    - platform/platform-delivery/devops-pipeline/platform-subsystem/chart/templates/deployment.yaml:48
+    - platform/platform-delivery/devops-pipeline/platform-subsystem/chart/templates/deployment.yaml:87
+    - platform/platform-delivery/devops-pipeline/platform-subsystem/chart/templates/_helpers.tpl:3
+
+- id: rad-deploy-02
+  category: deploy
+  component: devops-pipeline
+  question: How are environment variables injected into a platform subsystem pod at deploy time, and where do secret values come from?
+  probes:
+    - {tool: component, arg: devops-pipeline}
+    - {tool: search, arg: "platform-subsystem env injection paramstore deployment-configs"}
+  expect:
+    - fact: the chart renders the container env straight from .Values.env
+      all: [deployment.yaml, .Values.env]
+    - fact: the values file is the service repo's deployment-configs/<env>-config.yaml passed to helm upgrade --install
+      all: [deploy-services.sh, deployment-configs, helm]
+    - fact: main.py update_yaml_env_values overwrites env values by name before the deploy
+      all: [main.py, update_yaml_env_values]
+    - fact: the overrides are read with fetch_paramstore_value from /platform-subsystem/<env>/<app>/config
+      all: [fetch_paramstore_value, /platform-subsystem/]
+    - fact: generate-values-yaml.sh derives APP_NAME from APP_GITHUB_REPO and runs main.py
+      all: [generate-values-yaml.sh, APP_GITHUB_REPO]
+  evidence:
+    - platform/platform-delivery/devops-pipeline/platform-subsystem/chart/templates/deployment.yaml:52
+    - platform/platform-delivery/devops-pipeline/platform-subsystem/bash/deploy-services.sh:15
+    - platform/platform-delivery/devops-pipeline/platform-subsystem/src/main.py:8
+    - platform/platform-delivery/devops-pipeline/platform-subsystem/src/main.py:16
+    - platform/platform-delivery/devops-pipeline/platform-subsystem/src/main.py:19
+    - platform/platform-delivery/devops-pipeline/platform-subsystem/bash/generate-values-yaml.sh:7
+
+- id: rad-deploy-03
+  category: deploy
+  component: devops-pipeline
+  question: What are the Jenkins pipeline stages for deploying a platform subsystem service, and which namespace does it deploy to?
+  probes:
+    - {tool: component, arg: devops-pipeline}
+    - {tool: search, arg: "platform-subsystem Jenkinsfile stages deploy"}
+  expect:
+    - fact: the Jenkinsfile has the stages Checkout App repo, Generate Config Files and Deploy Subsystem
+      all: [Jenkinsfile, Checkout App repo, Deploy Subsystem]
+    - fact: Generate Config Files runs generate-values-yaml.sh
+      all: [Generate Config Files, generate-values-yaml.sh]
+    - fact: Deploy Subsystem runs deploy-services.sh
+      all: [Deploy Subsystem, deploy-services.sh]
+    - fact: the namespace is platform-subsystem-${ENVIRONMENT} and is created if absent
+      all: [deploy-services.sh, platform-subsystem-, create-namespace]
+  evidence:
+    - platform/platform-delivery/devops-pipeline/platform-subsystem/Jenkinsfile:52
+    - platform/platform-delivery/devops-pipeline/platform-subsystem/Jenkinsfile:64
+    - platform/platform-delivery/devops-pipeline/platform-subsystem/Jenkinsfile:71
+    - platform/platform-delivery/devops-pipeline/platform-subsystem/bash/deploy-services.sh:4
+    - platform/platform-delivery/devops-pipeline/platform-subsystem/bash/deploy-services.sh:20
+
+- id: rad-deploy-04
+  category: deploy
+  component: devops-pipeline
+  question: How does the platform-subsystem chart expose a service outside the cluster, and what must be set for that?
+  probes:
+    - {tool: component, arg: devops-pipeline}
+    - {tool: search, arg: "platform-subsystem ingress alb dns"}
+  expect:
+    - fact: an Ingress is rendered only when .Values.enableDNS is set
+      all: [deployment.yaml, enableDNS, Ingress]
+    - fact: the template fails unless acmCertificateARN and grpcSG are set when enableDNS is true
+      all: [enableDNS, acmCertificateARN, grpcSG]
+    - fact: the host comes from chart.getDNSValue, ending in internal.e5.ai
+      all: [chart.getDNSValue, internal.e5.ai]
+    - fact: deploy-services.sh passes acmCertificateARN and grpcSG from ACM_CERT_ARN and GRPC_SG
+      all: [deploy-services.sh, ACM_CERT_ARN, GRPC_SG]
+  evidence:
+    - platform/platform-delivery/devops-pipeline/platform-subsystem/chart/templates/deployment.yaml:7
+    - platform/platform-delivery/devops-pipeline/platform-subsystem/chart/templates/deployment.yaml:77
+    - platform/platform-delivery/devops-pipeline/platform-subsystem/chart/templates/_helpers.tpl:12
+    - platform/platform-delivery/devops-pipeline/platform-subsystem/bash/deploy-services.sh:18
+
+- id: rad-deploy-05
+  category: deploy
+  component: fb-worker
+  question: How does the deployment config generator expand an fb-worker's minReplicas and maxReplicas into Kubernetes deployments?
+  probes:
+    - {tool: component, arg: fb-worker}
+    - {tool: contract, arg: maxReplicas}
+    - {tool: search, arg: "fb_worker minReplicas maxReplicas deployment index"}
+  expect:
+    - fact: FbWorker.get_configs in fb_worker.py requires minReplicas and maxReplicas and rejects replicaCount when dynamic scaling is enabled
+      all: [fb_worker.py, get_configs, minReplicas]
+    - fact: one config copy is emitted per index returned by get_deployment_numbers for maxReplicas, each with its deploymentIndex
+      all: [fb_worker.py, get_deployment_numbers, deploymentIndex]
+    - fact: each copy gets replicaCount 1 if its index is in scale_up_indices, otherwise 0
+      all: [fb_worker.py, scale_up_indices, replicaCount]
+    - fact: currently active indices from get_active_deployment_indices are kept and topped up to minReplicas
+      all: [get_active_deployment_indices, min_replicas]
+    - fact: dssEnabled is set on each copy when minReplicas is below maxReplicas
+      all: [fb_worker.py, dssEnabled]
+  evidence:
+    - platform/platform-delivery/devops-pipeline/libs/deployment-config-generator/services/workflow/fb_worker.py:232
+    - platform/platform-delivery/devops-pipeline/libs/deployment-config-generator/services/workflow/fb_worker.py:240
+    - platform/platform-delivery/devops-pipeline/libs/deployment-config-generator/services/workflow/fb_worker.py:271
+    - platform/platform-delivery/devops-pipeline/libs/deployment-config-generator/services/workflow/fb_worker.py:272
+    - platform/platform-delivery/devops-pipeline/libs/deployment-config-generator/services/workflow/fb_worker.py:288
+    - platform/platform-delivery/devops-pipeline/libs/deployment-config-generator/services/workflow/fb_worker.py:296
+
+- id: rad-deploy-06
+  category: deploy
+  component: fb-worker
+  question: Which environment variables give an fb-worker its connection to the platform task-manager queue, and when does the generator set them?
+  probes:
+    - {tool: component, arg: fb-worker}
+    - {tool: search, arg: "fb-worker env generator task manager virtual queue"}
+  expect:
+    - fact: fb_worker.py env_schema adds PLATFORM_GRPC_URL, PLATFORM_VIRTUAL_QNAME and PLATFORM_FB_OUTBOUND_COMMAND_TOPIC only when priority_enabled
+      all: [fb_worker.py, PLATFORM_GRPC_URL, priority_enabled]
+    - fact: PLATFORM_GRPC_URL points at task-manager-pl-subsystem in the platform-subsystem-<env> namespace
+      all: [fb_worker.py, task-manager-pl-subsystem, platform_subsystem_namespace]
+    - fact: PLATFORM_FB_OUTBOUND_COMMAND_TOPIC is the task_manager cmdQueue option
+      all: [platform_fb_outbound_command_topic, cmdQueue]
+    - fact: TASK_QUEUE is AKST when priority_enabled, otherwise KAFKA
+      all: [fb_worker.py, TASK_QUEUE, AKST]
+  evidence:
+    - platform/platform-delivery/devops-pipeline/libs/deployment-config-generator/services/workflow/fb_worker.py:31
+    - platform/platform-delivery/devops-pipeline/libs/deployment-config-generator/services/workflow/fb_worker.py:34
+    - platform/platform-delivery/devops-pipeline/libs/deployment-config-generator/services/workflow/fb_worker.py:115
+    - platform/platform-delivery/devops-pipeline/libs/deployment-config-generator/services/workflow/fb_worker.py:172
+    - platform/platform-delivery/devops-pipeline/libs/deployment-config-generator/services/workflow/fb_worker.py:183
+
+- id: rad-deploy-07
+  category: deploy
+  component: devops-pipeline
+  question: In the workflow Helm chart, how is each service's Deployment named, what env does the chart add itself, and when is a CronJob rendered instead?
+  probes:
+    - {tool: component, arg: devops-pipeline}
+    - {tool: search, arg: "workflow helm chart deployment name cronjob env"}
+  expect:
+    - fact: fb-worker and nonrpa-worker deployments are named with the service's deploymentIndex in chart.getDeploymentName
+      all: [_helpers.tpl, chart.getDeploymentName, deploymentIndex]
+    - fact: replicas is the per-service $service.replicaCount inside a range over .Values.services
+      all: [deployment.yaml, .Values.services, replicaCount]
+    - fact: the chart prepends HOST_IP and OTEL_EXPORTER_OTLP_ENDPOINT before the service env list
+      all: [deployment.yaml, HOST_IP, OTEL_EXPORTER_OTLP_ENDPOINT]
+    - fact: a service of type cronjob renders a CronJob unless eventBridgeSchedule is set
+      all: [deployment.yaml, CronJob, eventBridgeSchedule]
+    - fact: a ClusterIP Service on 50051 is rendered only when priorityEnabled
+      all: [deployment.yaml, priorityEnabled, ClusterIP]
+  evidence:
+    - platform/platform-delivery/devops-pipeline/deployment/chart/templates/_helpers.tpl:7
+    - platform/platform-delivery/devops-pipeline/deployment/chart/templates/deployment.yaml:8
+    - platform/platform-delivery/devops-pipeline/deployment/chart/templates/deployment.yaml:74
+    - platform/platform-delivery/devops-pipeline/deployment/chart/templates/deployment.yaml:104
+    - platform/platform-delivery/devops-pipeline/deployment/chart/templates/deployment.yaml:108
+    - platform/platform-delivery/devops-pipeline/deployment/chart/templates/deployment.yaml:18
+    - platform/platform-delivery/devops-pipeline/deployment/chart/templates/deployment.yaml:111
+
+- id: rad-deploy-08
+  category: deploy
+  component: devops-pipeline
+  question: What are the Jenkins stages of the workflow deployment pipeline, and which command finally installs the workflow services?
+  probes:
+    - {tool: component, arg: devops-pipeline}
+    - {tool: search, arg: "workflow deployment Jenkinsfile stages"}
+  expect:
+    - fact: the stages include Checkout Config repo, Insert Workflow API Details and Generate Config Files
+      all: [Jenkinsfile, Checkout Config repo, Insert Workflow API Details]
+    - fact: Provisioning Resources runs trigger-resource-provision.sh
+      all: [Provisioning Resources, trigger-resource-provision.sh]
+    - fact: Deploy Variant & FB workers runs deploy-services.sh on values/config-values.yaml
+      all: [Deploy Variant & FB workers, deploy-services.sh, config-values.yaml]
+    - fact: deploy-services.sh installs release workflow-services-$CONFIG_VERSION from ./deployment/chart
+      all: [deploy-services.sh, workflow-services-, CONFIG_VERSION]
+    - fact: values are generated by generate-values-yaml.sh running deployment-config-generator main.py
+      all: [generate-values-yaml.sh, deployment-config-generator, main.py]
+  evidence:
+    - platform/platform-delivery/devops-pipeline/deployment/Jenkinsfile:94
+    - platform/platform-delivery/devops-pipeline/deployment/Jenkinsfile:112
+    - platform/platform-delivery/devops-pipeline/deployment/Jenkinsfile:126
+    - platform/platform-delivery/devops-pipeline/deployment/Jenkinsfile:140
+    - platform/platform-delivery/devops-pipeline/deployment/Jenkinsfile:161
+    - platform/platform-delivery/devops-pipeline/deployment/Jenkinsfile:170
+    - platform/platform-delivery/devops-pipeline/deployment/Jenkinsfile:176
+    - platform/platform-delivery/devops-pipeline/bash/deploy-services.sh:48
+    - platform/platform-delivery/devops-pipeline/bash/generate-values-yaml.sh:22
+
+- id: rad-deploy-09
+  category: deploy
+  component: workflow-config
+  question: How is a workflow's config.yaml validated in workflow-config, and which layered config files are merged into it?
+  probes:
+    - {tool: component, arg: workflow-config}
+    - {tool: search, arg: "workflow-config schema validation merge common config"}
+    - {tool: search, arg: "workflow-config config.yaml json schema"}
+  expect:
+    - fact: yaml_schema_validator.py validate_yaml checks a YAML file against a JSON schema with jsonschema.validate
+      all: [yaml_schema_validator.py, validate_yaml, jsonschema]
+    - fact: config_schema.json requires name, replicaCount, resources and service on every fb_worker entry
+      all: [config_schema.json, fb_worker, replicaCount]
+    - fact: merge_configs.py load_and_merge_configs merges the files with merge_dicts across the directory list
+      all: [merge_configs.py, load_and_merge_configs, merge_dicts]
+    - fact: the recognised layer files include env-common-config.yaml, workflow-common-config.yaml, variant-common-config.yaml and tenant-common-config.yaml
+      all: [merge_configs.py, variant-common-config.yaml, tenant-common-config.yaml]
+  evidence:
+    - platform/platform-delivery/workflow-config/libs/scripts/yaml_schema_validator.py:6
+    - platform/platform-delivery/workflow-config/libs/scripts/yaml_schema_validator.py:14
+    - platform/platform-delivery/workflow-config/libs/scripts/config_schema.json:107
+    - platform/platform-delivery/workflow-config/libs/scripts/config_schema.json:168
+    - platform/platform-delivery/workflow-config/libs/scripts/merge_configs.py:44
+    - platform/platform-delivery/workflow-config/libs/scripts/merge_configs.py:53
+
+- id: rad-deploy-10
+  category: deploy
+  component: workflow-config
+  question: What does the workflow-config deployment template produce for each workflow service, and how are fb-workers and triggers rendered?
+  probes:
+    - {tool: component, arg: workflow-config}
+    - {tool: search, arg: "workflow-config deployment template services fb-worker trigger"}
+    - {tool: search, arg: "workflow-config jinja templates"}
+  expect:
+    - fact: deployment.yml.j2 defines the generate_service_block macro that emits one services entry with env, image, replicaCount and resources
+      all: [deployment.yml.j2, generate_service_block, replicaCount]
+    - fact: the variant roles are gated by include_wf_engine, include_wf_worker, include_wf_aggregator and include_rpa_gateway
+      all: [deployment.yml.j2, include_wf_engine, include_rpa_gateway]
+    - fact: fb-workers are rendered in a loop over fb_workers up to num_of_fb_workers with type fb-worker
+      all: [deployment.yml.j2, num_of_fb_workers, fb_workers]
+    - fact: triggers are rendered from trigger_configs as type cronjob with schedule and trigger_id
+      all: [deployment.yml.j2, trigger_configs, cronjob]
+  evidence:
+    - platform/platform-delivery/workflow-config/templates/deployment.yml.j2:1
+    - platform/platform-delivery/workflow-config/templates/deployment.yml.j2:25
+    - platform/platform-delivery/workflow-config/templates/deployment.yml.j2:48
+    - platform/platform-delivery/workflow-config/templates/deployment.yml.j2:56
+    - platform/platform-delivery/workflow-config/templates/deployment.yml.j2:61
+    - platform/platform-delivery/workflow-config/templates/deployment.yml.j2:67

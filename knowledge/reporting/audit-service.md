@@ -3,7 +3,7 @@ type: subsystem
 name: Audit Service
 repo: e5-platform-ss-audit-service
 repo_path: platform-whole-context/subsystem-workflow-interaction-support/e5-platform-ss-audit-service
-branch: release/v1.1.1
+branch: release/v1.1.2
 commit: b73dcec
 language: java
 build: maven
@@ -18,7 +18,8 @@ called_by: [webhook-service, workflow-api]
 provenance: code
 verified: 2026-10-02
 deployed_in_qa: v1.1.0
-deployment_lag: release/v1.1.1 available, v1.1.0 running
+deployment_lag: release/v1.1.2 available, v1.1.0 running
+prose_reviewed_at_commit: b73dcec
 ---
 
 # Audit Service

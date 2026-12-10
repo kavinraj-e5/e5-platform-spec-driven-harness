@@ -29,3 +29,6 @@ git_credentails.md
 /graph/*
 !/graph/citation-anchors.json
 !/graph/deployed.json
+
+# Meeting recordings, transcripts and screens: may hold client and patient details
+.e5/changesets/*/meetings/

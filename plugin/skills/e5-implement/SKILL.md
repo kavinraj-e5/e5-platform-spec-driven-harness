@@ -31,6 +31,18 @@ against a proto that has not shipped.
 - `atlas migrate lint` for migrations
 - `./e5 check` (every gate), after `./e5 sync all --no-fetch` if the change moved code the knowledge describes
 
+## When you touch one of these files, check this before the edit
+
+| File | Check |
+|---|---|
+| `Dockerfile*` | base image and tag pinned; no secret in `ARG`/`ENV`; `ENTRYPOINT` unchanged unless the plan says so; `kb_component` -> `deploy_unit` shows every unit built from it |
+| Helm `values*.yaml`, `*.j2`, pipeline `*.groovy` | every env var the code reads (`kb_component` -> `config_key`) is still set; replicas, probes and resources are deliberate; no topic value hardcoded |
+| `.env*`, `application*.yml`, `*.properties` | no credential committed; a renamed key is renamed at every read site (`kb_contract <key>`) and in every deploy file |
+| a migration (`*.sql`, Liquibase/Flyway) | additive first (no drop or rename in the same release as the code that stops using it); `kb_impact <table>` lists every reader and writer |
+| `*.proto`, `*.graphqls` | field numbers never reused; `kb_contract` -> `called_by` lists every consumer that must regenerate |
+| a Kafka send or listen site | the key is declared in `catalog/channels.yaml`; `python3 gates/channels.py` passes |
+| a task type, name or command | `kb_flow <value>` shows every sender and handler; `python3 gates/flows.py` passes |
+
 ## Inherited failure modes to design around
 
 These are recorded in `disagreements/` and will be blamed on your feature:

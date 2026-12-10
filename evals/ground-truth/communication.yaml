@@ -1,0 +1,904 @@
+# Ground truth for the communication system and the workflow library.
+# Every answer was derived by reading code under platform/ (latest release branch checkouts).
+# TM = platform/communication/akst-service, PC = platform/workflow-development/workflow-library/platform-core
+
+# ----------------------------------------------------------------------------- surface (16)
+
+- id: tm-surface-01
+  category: surface
+  component: task-manager
+  question: What is the entry point of the standalone task-manager, what does it start at boot, and which gRPC service and RPCs does it serve?
+  probes:
+    - {tool: component, arg: task-manager}
+    - {tool: trace, arg: "AkstServiceStarter#main"}
+    - {tool: contract, arg: TaskService}
+  expect:
+    - fact: AkstServiceStarter starts the command-queue listener through TaskActionImpl
+      all: [AkstServiceStarter, TaskActionImpl]
+      near_line: 50
+    - fact: AkstServiceStarter starts the gRPC server AkstGRPCServer
+      all: [AkstServiceStarter, AkstGRPCServer]
+    - fact: the proto service TaskService has exactly getTask and isTaskAvailable, both taking TaskAvailableRequest
+      all: [TaskService, isTaskAvailable, TaskAvailableRequest]
+    - fact: the gRPC port comes from the akstServicePort config key and the server registers TaskServiceGrpcImpl
+      all: [akstServicePort, TaskServiceGrpcImpl]
+    - fact: the AKST session factory is built over the com.e5.akst.core.model entity package
+      all: [buildSessionFactory, com.e5.akst.core.model]
+  evidence:
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/AkstServiceStarter.java:24
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/AkstServiceStarter.java:50
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/AkstServiceStarter.java:68
+    - platform/communication/akst-service/src/main/proto/task.proto:36
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/AkstGRPCServer.java:17
+
+- id: tm-surface-02
+  category: surface
+  component: task-manager
+  question: Which Kafka topic does task-manager consume task commands from, under which consumer group, and which config keys name the topics it produces to?
+  probes:
+    - {tool: component, arg: task-manager}
+    - {tool: contract, arg: akstCmdQEndpoint}
+    - {tool: contract, arg: workflowEndpoint}
+  expect:
+    - fact: the listener topic is the akstCmdQEndpoint config key, set in TaskActionImpl.start
+      all: [TaskActionImpl, akstCmdQEndpoint]
+      near_line: 50
+    - fact: the consumer group id is derived from akst_cmdQ_group in TaskActionWorker
+      all: [TaskActionWorker, akst_cmdQ_group]
+    - fact: responses are produced to the workflowEndpoint config key, which TaskActionHandler stores as endpointUri
+      all: [TaskActionHandler, workflowEndpoint]
+    - fact: task processing-time metrics are produced to the metricsEndpoint config key by MetricEventEmitter
+      all: [MetricEventEmitter, metricsEndpoint]
+  evidence:
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/TaskActionImpl.java:50
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/TaskActionWorker.java:14
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/TaskActionHandler.java:57
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/metrics/MetricEventEmitter.java:12
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/config/AkstConfig.java:13
+
+- id: tm-surface-03
+  category: surface
+  component: task-manager
+  question: Which task commands does task-manager's AkstService handle, which reply commands does it emit, and which task statuses exist?
+  probes:
+    - {tool: trace, arg: "AkstService#processTask"}
+    - {tool: component, arg: task-manager}
+    - {tool: contract, arg: TaskStatus}
+  expect:
+    - fact: processTask switches on TaskCreate and TaskComplete
+      all: [processTask, TaskCreate, TaskComplete]
+    - fact: processTask also handles TaskUpdate and TaskCancel
+      all: [processTask, TaskUpdate, TaskCancel]
+    - fact: a create replies TaskQueued, or TaskCreationFailed on error
+      all: [handleTaskCreate, TaskQueued, TaskCreationFailed]
+    - fact: a cancel replies TaskCancelled, or TaskCancellationFailed when the task is not CREATED
+      all: [handleTaskCancel, TaskCancelled, TaskCancellationFailed]
+    - fact: TaskStatus in the standalone service is CREATED, PICKED, COMPLETED, CANCELLED
+      all: [TaskStatus, PICKED, CANCELLED]
+  evidence:
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/AkstService.java:47
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/AkstService.java:156
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/AkstService.java:231
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/model/TaskStatus.java:4
+
+- id: tm-surface-04
+  category: surface
+  component: task-manager
+  question: What are task-manager's routing rules for an inbound task event, and how are route lookups cached?
+  probes:
+    - {tool: trace, arg: "TaskActionHandler#executeAction"}
+    - {tool: component, arg: task-manager}
+    - {tool: contract, arg: GetTaskRoute}
+  expect:
+    - fact: the three routing outcomes are PROCESS_VIA_AKST, FORWARD and ROUTE_NOT_FOUND
+      all: [TaskRoutingAction, PROCESS_VIA_AKST, ROUTE_NOT_FOUND]
+    - fact: with routing disabled, no metaInfo, or a bootstrap virtual queue, decideWithoutRoute processes locally without a lookup
+      all: [TaskRoutingDecision, decideWithoutRoute]
+    - fact: decideWithRoute processes locally only when the route target topic equals the local command topic, else forwards
+      all: [decideWithRoute, localCmdTopic]
+    - fact: routes come from DMS over the GetTaskRoute RPC via DmsGrpcTaskRouteAdapter
+      all: [DmsGrpcTaskRouteAdapter, GetTaskRoute]
+    - fact: lookups are cached by CachedTaskRouteClient with separate positive and negative TTLs
+      all: [CachedTaskRouteClient, POSITIVE_TTL_SECONDS, NEGATIVE_TTL_SECONDS]
+  evidence:
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/routing/TaskRoutingAction.java:7
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/routing/TaskRoutingDecision.java:25
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/routing/TaskRoutingDecision.java:49
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/routing/adapter/DmsGrpcTaskRouteAdapter.java:39
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/routing/adapter/CachedTaskRouteClient.java:19
+    - platform/communication/akst-service/src/main/proto/task_route.proto:30
+
+- id: akst-surface-01
+  category: surface
+  component: akst
+  question: Which WORKER_MODE value selects the in-namespace akst role, and what does that role start?
+  probes:
+    - {tool: component, arg: akst}
+    - {tool: trace, arg: "E5WorkflowEngine#startAkstService"}
+  expect:
+    - fact: E5WorkflowEngine.start switches on WORKER_MODE and the akst case is AKST_SERVICE
+      all: [E5WorkflowEngine, AKST_SERVICE]
+      near_line: 428
+    - fact: startAkstService builds the routing table up front with RoutingTableFactory.init
+      all: [startAkstService, RoutingTableFactory]
+    - fact: startAkstService starts the TaskExpirySweeper
+      all: [startAkstService, TaskExpirySweeper]
+    - fact: two executor services are started, cmdQListenerService and akstGRPCService
+      all: [cmdQListenerService, akstGRPCService]
+    - fact: the AKST session factory is built over the com.e5.platform.core.akst.model package
+      all: [DBAccessType.AKST, com.e5.platform.core.akst.model]
+  evidence:
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/E5WorkflowEngine.java:332
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/E5WorkflowEngine.java:428
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/E5WorkflowEngine.java:566
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/E5WorkflowEngine.java:578
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/E5WorkflowEngine.java:593
+
+- id: akst-surface-02
+  category: surface
+  component: akst
+  question: Which gRPC RPCs does the in-namespace akst role serve according to its proto?
+  probes:
+    - {tool: component, arg: akst}
+    - {tool: contract, arg: TaskService}
+    - {tool: contract, arg: peekTask}
+  expect:
+    - fact: TaskService has getTask and isTaskAvailable taking TaskAvailableRequest
+      all: [TaskService, isTaskAvailable, TaskAvailableRequest]
+    - fact: TaskService also has peekTask returning PeekTaskResponse
+      all: [TaskService, peekTask, PeekTaskResponse]
+    - fact: TaskService also has healthCheck returning HealthCheckResponse
+      all: [TaskService, healthCheck, HealthCheckResponse]
+    - fact: the service is implemented by TaskServiceGrpcImpl and registered in AkstGRPCServer
+      all: [TaskServiceGrpcImpl, AkstGRPCServer]
+  evidence:
+    - platform/workflow-development/workflow-library/platform-core/src/main/proto/task.proto:77
+    - platform/workflow-development/workflow-library/platform-core/src/main/proto/task.proto:79
+    - platform/workflow-development/workflow-library/platform-core/src/main/proto/task.proto:80
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/AkstGRPCServer.java:16
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/TaskServiceGrpcImpl.java:164
+
+- id: akst-surface-03
+  category: surface
+  component: akst
+  question: Does the akst role run a scheduler that expires tasks, and what does it expire, write and emit?
+  probes:
+    - {tool: component, arg: akst}
+    - {tool: trace, arg: "TaskExpirySweeper#sweepOnce"}
+    - {tool: contract, arg: taskExpirySweepIntervalInSeconds}
+  expect:
+    - fact: the sweep interval is the taskExpirySweepIntervalInSeconds config key on AkstConfig
+      all: [AkstConfig, taskExpirySweepIntervalInSeconds]
+    - fact: CREATED tasks past their queue timeout are found by findQueuedPastTimeout on TASK_DEFER_TIME
+      all: [findQueuedPastTimeout, TASK_DEFER_TIME]
+    - fact: PICKED tasks past their execution time are found by findPickedPastExecutionTime on EXECUTION_TIME
+      all: [findPickedPastExecutionTime, EXECUTION_TIME]
+    - fact: the row is set to TaskStatus.EXPIRED with a conditional fetchAndUpdate
+      all: [TaskExpirySweeper, TaskStatus.EXPIRED, fetchAndUpdate]
+    - fact: a TaskExpired command is published for each expired task
+      all: [TaskExpirySweeper, TaskExpired]
+  evidence:
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/config/AkstConfig.java:23
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/TaskExpirySweeper.java:90
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/TaskExpirySweeper.java:138
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/TaskExpirySweeper.java:147
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/TaskExpirySweeper.java:187
+
+- id: akst-surface-04
+  category: surface
+  component: akst
+  question: What routing rules does the in-namespace akst apply when it acts as the local workflow router?
+  probes:
+    - {tool: component, arg: akst}
+    - {tool: trace, arg: "ConfigRoutingTable#resolveInbound"}
+    - {tool: contract, arg: routingTable}
+  expect:
+    - fact: ConfigRoutingTable accepts locally when the destination vqName is in the configured virtualQueues
+      all: [ConfigRoutingTable, virtualQueues]
+    - fact: destinations it does not own go to the forwardOnMiss topic, or fail when none is set
+      all: [ConfigRoutingTable, forwardOnMiss]
+    - fact: the decision types are LOCAL_ACCEPT, FORWARD and ROUTE_FAILED
+      all: [RoutingDecision, LOCAL_ACCEPT, ROUTE_FAILED]
+    - fact: with routing disabled NoOpRoutingTable accepts everything and replies on workflowEndpoint
+      all: [NoOpRoutingTable, workflowEndpoint]
+    - fact: RoutingTableFactory supports only the config source, SOURCE_CONFIG
+      all: [RoutingTableFactory, SOURCE_CONFIG]
+  evidence:
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/routing/ConfigRoutingTable.java:31
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/routing/ConfigRoutingTable.java:102
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/routing/ConfigRoutingTable.java:185
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/routing/RoutingDecision.java:10
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/routing/NoOpRoutingTable.java:20
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/routing/RoutingTableFactory.java:56
+
+- id: wf-engine-surface-01
+  category: surface
+  component: wf-engine
+  question: What does the WF_ENGINE role consume and start when it boots?
+  probes:
+    - {tool: component, arg: wf-engine}
+    - {tool: trace, arg: "E5WorkflowEngine#start"}
+  expect:
+    - fact: InboundActionWorker listens on the inboundActionEndpoint config key of EngineConfig
+      all: [InboundActionWorker, inboundActionEndpoint]
+    - fact: delegation responses are consumed through TaskEngine.initializeInboundHandlers
+      all: [WF_ENGINE, initializeInboundHandlers]
+    - fact: under protocol v2 the callback handler is DelegationResponseInboundActionHandler
+      all: [getCallbackInboundHandlers, DelegationResponseInboundActionHandler]
+    - fact: under protocol v1 the callback handler is FunctionBlockInboundActionHandlerV1
+      all: [getCallbackInboundHandlers, FunctionBlockInboundActionHandlerV1]
+    - fact: the engine also starts an AKST client poller built by AkstClientPollingRuntimeFactory
+      all: [startAkstClientPoller, AkstClientPollingRuntimeFactory]
+  evidence:
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/E5WorkflowEngine.java:349
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/E5WorkflowEngine.java:361
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/E5WorkflowEngine.java:536
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/E5WorkflowEngine.java:658
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/worker/InboundActionWorker.java:57
+
+- id: rpa-gateway-surface-01
+  category: surface
+  component: rpa-gateway
+  question: What does the RPA_GATEWAY role consume, which protocol does it refuse, and how does it choose where to send a task?
+  probes:
+    - {tool: component, arg: rpa-gateway}
+    - {tool: trace, arg: "RPAGatewayInboundActionHandler#executeAction"}
+  expect:
+    - fact: the role throws AKST_PROTOCOL_v2_PROVIDED when its task protocol is v2
+      all: [RPA_GATEWAY, AKST_PROTOCOL_v2_PROVIDED]
+      near_line: 421
+    - fact: it consumes the inboundEndpoint config key of RPAGatewayConfig through a TaskRouter
+      all: [RPAGatewayConfig, inboundEndpoint]
+    - fact: the consumer group is rpa_gateway_group, set in TaskEngine
+      all: [TaskEngine, rpa_gateway_group]
+    - fact: RPAGatewayInboundActionHandler picks the destination from workerMappings by workerType and appName
+      all: [RPAGatewayInboundActionHandler, workerMappings]
+    - fact: after routing a create/update/cancel it sends back a TaskQueued event built by generateTaskQueuedEvent
+      all: [generateTaskQueuedEvent, TaskQueued]
+  evidence:
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/E5WorkflowEngine.java:418
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/E5WorkflowEngine.java:421
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/E5WorkflowEngine.java:476
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/rpagateway/RPAGatewayInboundActionHandler.java:31
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/rpagateway/RPAGatewayInboundActionHandler.java:51
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/config/RPAGatewayConfig.java:17
+    - platform/communication/task-sdk-java/src/main/java/com/e5/platform/sdk/tasks/TaskEngine.java:87
+
+- id: wf-trigger-surface-01
+  category: surface
+  component: wf-trigger
+  question: What does the WF_TRIGGER role publish, to which topic, and where does its payload come from?
+  probes:
+    - {tool: component, arg: wf-trigger}
+    - {tool: trace, arg: "WorkflowTrigger#triggerWorkflow"}
+  expect:
+    - fact: WorkflowTrigger sends a WorkflowEvent of type LAUNCH_WORKFLOW_ACTION
+      all: [WorkflowTrigger, LAUNCH_WORKFLOW_ACTION]
+      near_line: 41
+    - fact: the trigger type is TIME_BASED_TRIGGER
+      all: [WorkflowTrigger, TIME_BASED_TRIGGER]
+    - fact: the topic is the outboundEndpoint config key of TriggerConfig
+      all: [TriggerConfig, outboundEndpoint]
+    - fact: the payload is read from the WORKFLOW_INPUT environment variable
+      all: [WorkflowTrigger, WORKFLOW_INPUT]
+  evidence:
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/trigger/WorkflowTrigger.java:32
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/trigger/WorkflowTrigger.java:41
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/trigger/WorkflowTrigger.java:46
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/trigger/WorkflowTrigger.java:55
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/trigger/WorkflowTrigger.java:61
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/config/TriggerConfig.java:13
+
+- id: wf-aggregator-surface-01
+  category: surface
+  component: wf-aggregator
+  question: How does the WF_AGGREGATOR role choose which aggregator to run, and which topic does that aggregator consume?
+  probes:
+    - {tool: component, arg: wf-aggregator}
+    - {tool: trace, arg: "E5WorkflowEngine#startAggregatorContainer"}
+  expect:
+    - fact: the aggregator class name is read from the AGGREGATOR_NAME environment variable
+      all: [WF_AGGREGATOR, AGGREGATOR_NAME]
+      near_line: 407
+    - fact: startAggregatorContainer looks the class up among the workflow's aggregatorsRegistered
+      all: [startAggregatorContainer, aggregatorsRegistered]
+    - fact: the Aggregator consumes the aggregatorInboundEndpoint config key of AggregatorConfig
+      all: [Aggregator, aggregatorInboundEndpoint]
+  evidence:
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/E5WorkflowEngine.java:402
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/E5WorkflowEngine.java:407
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/E5WorkflowEngine.java:615
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/event/receiver/Aggregator.java:89
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/config/AggregatorConfig.java:21
+
+- id: task-reader-surface-01
+  category: surface
+  component: task-reader
+  question: What is task-reader's entry point, which RPC does it call, which topic does it produce to, and which config keys tune its poll loop?
+  probes:
+    - {tool: component, arg: task-reader}
+    - {tool: trace, arg: "TaskReaderService#runPollIteration"}
+    - {tool: contract, arg: dssTopic}
+  expect:
+    - fact: TaskReader.main starts TaskReaderService
+      all: [TaskReader, TaskReaderService]
+    - fact: TaskReaderService calls the peekTask RPC on a TaskService blocking stub
+      all: [TaskReaderService, peekTask]
+      near_line: 152
+    - fact: the gRPC target comes from the akstGrpc env config, mapped to GrpcConfig
+      all: [akstGrpc, GrpcConfig]
+    - fact: TaskAction produces to the dssTopic key of the kafka config
+      all: [TaskAction, dssTopic]
+    - fact: TaskReaderConfig carries maxEmptyTaskCount and grpcUnavailableEscalationThreshold
+      all: [TaskReaderConfig, maxEmptyTaskCount, grpcUnavailableEscalationThreshold]
+  evidence:
+    - platform/communication/task-reader/src/main/java/com/e5/taskreader/TaskReader.java:14
+    - platform/communication/task-reader/src/main/java/com/e5/taskreader/service/TaskReaderService.java:152
+    - platform/communication/task-reader/src/main/java/com/e5/taskreader/service/TaskAction.java:20
+    - platform/communication/task-reader/src/main/java/com/e5/taskreader/config/ConfigsLoader.java:83
+    - platform/communication/task-reader/src/main/java/com/e5/taskreader/config/GrpcConfig.java:1
+    - platform/communication/task-reader/src/main/java/com/e5/taskreader/config/TaskReaderConfig.java:23
+    - platform/communication/task-reader/src/main/java/com/e5/taskreader/config/KafkaConfig.java:21
+
+- id: task-sdk-java-surface-01
+  category: surface
+  component: task-sdk-java
+  question: Which task commands, protocol versions and endpoint types does task-sdk-java define?
+  probes:
+    - {tool: component, arg: task-sdk-java}
+    - {tool: contract, arg: Command}
+    - {tool: contract, arg: TaskTransport}
+  expect:
+    - fact: the Command enum includes TaskRouteNotFound and TaskExpired
+      all: [Command, TaskRouteNotFound, TaskExpired]
+    - fact: the Command enum includes TaskHeartbeat and TaskCreationFailed
+      all: [Command, TaskHeartbeat, TaskCreationFailed]
+    - fact: EndpointType is kafka, akst, http, uipath_queue
+      all: [EndpointType, uipath_queue]
+    - fact: TaskProtocol is v1 or v2, and TaskEngine deserialises TaskTransport for v2 and TaskTransportV1 otherwise
+      all: [TaskProtocol.v2, TaskTransportV1]
+  evidence:
+    - platform/communication/task-sdk-java/src/main/java/com/e5/platform/sdk/tasks/enums/Command.java:12
+    - platform/communication/task-sdk-java/src/main/java/com/e5/platform/sdk/tasks/enums/Command.java:17
+    - platform/communication/task-sdk-java/src/main/java/com/e5/platform/sdk/tasks/enums/EndpointType.java:7
+    - platform/communication/task-sdk-java/src/main/java/com/e5/platform/sdk/tasks/enums/TaskProtocol.java:5
+    - platform/communication/task-sdk-java/src/main/java/com/e5/platform/sdk/tasks/TaskEngine.java:79
+
+- id: state-service-surface-01
+  category: surface
+  component: state-service
+  question: What does the state-service library expose for the AKST dequeue query and for locked row updates?
+  probes:
+    - {tool: component, arg: state-service}
+    - {tool: trace, arg: "TaskProcessor#getTask"}
+    - {tool: contract, arg: e5_task}
+  expect:
+    - fact: TaskProcessor.getTask builds a native query against the table named by TASK_TABLE_NAME, e5_task
+      all: [TaskProcessor, TASK_TABLE_NAME, e5_task]
+    - fact: the query is assembled in buildQuery, filtering on taskVQ, taskStatus and taskDeferTime
+      all: [buildQuery, taskVQ, taskDeferTime]
+    - fact: E5StateIterable.fetchAndUpdate locks the row with PESSIMISTIC_WRITE
+      all: [E5StateIterable, fetchAndUpdate, PESSIMISTIC_WRITE]
+    - fact: E5StateService offers insertOne and updateOne
+      all: [E5StateService, insertOne, updateOne]
+    - fact: session factories are built by E5DBServiceInitializer.buildSessionFactory
+      all: [E5DBServiceInitializer, buildSessionFactory]
+  evidence:
+    - platform/communication/state-service/src/main/java/e5/stateservice/service/TaskProcessor.java:18
+    - platform/communication/state-service/src/main/java/e5/stateservice/service/TaskProcessor.java:33
+    - platform/communication/state-service/src/main/java/e5/stateservice/service/TaskProcessor.java:102
+    - platform/communication/state-service/src/main/java/e5/stateservice/service/E5StateIterable.java:115
+    - platform/communication/state-service/src/main/java/e5/stateservice/service/E5StateService.java:20
+    - platform/communication/state-service/src/main/java/e5/stateservice/service/E5DBServiceInitializer.java:38
+
+- id: task-sdk-python-surface-01
+  category: surface
+  component: task-sdk-python
+  question: How does task-sdk-python fetch a task from AKST and how does it send a result back?
+  probes:
+    - {tool: component, arg: task-sdk-python}
+    - {tool: trace, arg: "AKSTTaskHandler#load_task"}
+    - {tool: contract, arg: TaskService}
+  expect:
+    - fact: AKSTTaskHandler.load_task calls TaskClient.getTask for its virtual queue
+      all: [AKSTTaskHandler, load_task, TaskClient]
+    - fact: TaskClient.getTask calls the getTask RPC with a VirtualQueue request on a TaskServiceStub
+      all: [TaskClient, VirtualQueue, TaskServiceStub]
+    - fact: results are produced by TopicProducer.route_message to the topicName carried in the response dict
+      all: [TopicProducer, route_message, topicName]
+    - fact: gRPC retry is tuned by the GRPC_MAX_ATTEMPTS environment variable
+      all: [TaskClient, GRPC_MAX_ATTEMPTS]
+    - fact: a Kafka alternative, KafkaTaskHandler, polls with poll_inbound_topic
+      all: [KafkaTaskHandler, poll_inbound_topic]
+  evidence:
+    - platform/communication/task-sdk-python/e5_task_sdk_python/task_handlers/akst/AKST_task_handler.py:23
+    - platform/communication/task-sdk-python/e5_task_sdk_python/integrations/akst/Task_Client.py:23
+    - platform/communication/task-sdk-python/e5_task_sdk_python/integrations/akst/Task_Client.py:45
+    - platform/communication/task-sdk-python/e5_task_sdk_python/integrations/kafka/TopicProducer.py:33
+    - platform/communication/task-sdk-python/e5_task_sdk_python/task_handlers/kafka/kafka_task_handler.py:18
+    - platform/communication/task-sdk-python/e5_task_sdk_python/integrations/akst/Task.proto:33
+
+# ------------------------------------------------------------------------------- chain (14)
+
+- id: tm-chain-01
+  category: chain
+  component: task-manager
+  question: A TaskCreate arrives on task-manager's command queue - trace it through to storage and to the reply.
+  probes:
+    - {tool: trace, arg: "TaskActionHandler#executeAction"}
+    - {tool: trace, arg: "AkstService#handleTaskCreate"}
+    - {tool: flow, arg: TaskCreate}
+  expect:
+    - fact: TaskActionHandler.executeAction first resolves routing with ResolveInboundRoutingUseCase
+      all: [TaskActionHandler, ResolveInboundRoutingUseCase]
+      near_line: 65
+    - fact: handleTaskCreate persists the Task with E5StateService.insertOne
+      all: [handleTaskCreate, insertOne]
+      near_line: 142
+    - fact: the task identifier is taken from the event taskId or generated, by TaskIdentity.resolveForCreate
+      all: [TaskIdentity, resolveForCreate]
+    - fact: the command is set to TaskQueued and the routing endpoints are flipped for the reply
+      all: [handleTaskCreate, TaskQueued, flipRoutingEndpoints]
+    - fact: BaseTaskHandler.accept sends the returned transport to endpointUri
+      all: [BaseTaskHandler, endpointUri]
+  evidence:
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/TaskActionHandler.java:65
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/AkstService.java:139
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/AkstService.java:142
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/AkstService.java:156
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/AkstService.java:352
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/TaskIdentity.java:28
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/microworker/BaseTaskHandler.java:24
+
+- id: tm-chain-02
+  category: chain
+  component: task-manager
+  question: A worker polls task-manager with the getTask RPC - what happens between the RPC and the response?
+  probes:
+    - {tool: contract, arg: getTask}
+    - {tool: trace, arg: "TaskServiceGrpcImpl#getTask"}
+    - {tool: trace, arg: "AkstService#getTask"}
+  expect:
+    - fact: TaskServiceGrpcImpl.getTask defaults canTakeOther to true and calls AkstService.getTask
+      all: [TaskServiceGrpcImpl, setCanTakeOther]
+    - fact: AkstService.getTask dequeues through the state-service TaskProcessor for status CREATED
+      all: [AkstService, TaskProcessor, getTask]
+      near_line: 277
+    - fact: the dequeued row is set to PICKED with a picked time
+      all: [TaskStatus.PICKED, setPickedDateTime]
+    - fact: a TaskPicked transport is sent to the workflowEndpoint topic
+      all: [AkstService, TaskPicked, workflowEndpoint]
+      near_line: 293
+  evidence:
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/TaskServiceGrpcImpl.java:21
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/TaskServiceGrpcImpl.java:28
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/AkstService.java:272
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/AkstService.java:277
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/AkstService.java:288
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/AkstService.java:293
+
+- id: tm-chain-03
+  category: chain
+  component: task-manager
+  question: How does task-manager handle a TaskComplete, and where is the completion forwarded?
+  probes:
+    - {tool: trace, arg: "AkstService#handleTaskComplete"}
+    - {tool: flow, arg: TaskComplete}
+    - {tool: component, arg: task-manager}
+  expect:
+    - fact: handleTaskComplete drops the event unless responseEventType is COMPLETE_DELEGATION_ACTION
+      all: [handleTaskComplete, COMPLETE_DELEGATION_ACTION]
+      near_line: 70
+    - fact: the task is set to TaskStatus.COMPLETED and saved with updateOne
+      all: [handleTaskComplete, TaskStatus.COMPLETED, updateOne]
+    - fact: the stored metaInfo is flipped onto the transport so the original source becomes the destination
+      all: [handleTaskComplete, flipRoutingEndpoints]
+    - fact: the returned transport is published to the workflowEndpoint topic held as endpointUri
+      all: [TaskActionHandler, endpointUri, workflowEndpoint]
+    - fact: a processing-time metric is emitted with MetricEventEmitter.emitMetric
+      all: [MetricEventEmitter, emitMetric]
+  evidence:
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/AkstService.java:69
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/AkstService.java:70
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/AkstService.java:87
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/AkstService.java:95
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/AkstService.java:118
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/TaskActionHandler.java:57
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/microworker/BaseTaskHandler.java:24
+
+- id: tm-chain-04
+  category: chain
+  component: task-manager
+  question: A task event reaches task-manager for a virtual queue it does not own - how is the target resolved, where does the event go, and what happens when no route exists?
+  probes:
+    - {tool: trace, arg: "ResolveInboundRoutingUseCase#execute"}
+    - {tool: contract, arg: GetTaskRoute}
+    - {tool: trace, arg: "TaskEventForwarder#forwardToTopic"}
+  expect:
+    - fact: ResolveInboundRoutingUseCase looks the route up through GetTaskRouteUseCase
+      all: [ResolveInboundRoutingUseCase, GetTaskRouteUseCase]
+      near_line: 50
+    - fact: the lookup is the DMS GetTaskRoute RPC on DeploymentManagementService, called by DmsGrpcTaskRouteAdapter
+      all: [DmsGrpcTaskRouteAdapter, DeploymentManagementService, GetTaskRoute]
+    - fact: the DMS address is the dmsEndpoint key of the routingTable config
+      all: [TaskActionHandlerFactory, dmsEndpoint]
+    - fact: a FORWARD result is published unchanged by TaskEventForwarder.forwardToTopic
+      all: [TaskEventForwarder, forwardToTopic]
+    - fact: with no route RouteFailureNotifier replies to the initiator with TaskRouteNotFound
+      all: [RouteFailureNotifier, TaskRouteNotFound]
+  evidence:
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/routing/usecase/ResolveInboundRoutingUseCase.java:50
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/routing/adapter/DmsGrpcTaskRouteAdapter.java:39
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/TaskActionHandlerFactory.java:54
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/service/TaskActionHandler.java:71
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/routing/TaskEventForwarder.java:40
+    - platform/communication/akst-service/src/main/java/com/e5/akst/core/routing/RouteFailureNotifier.java:23
+    - platform/communication/akst-service/src/main/proto/task_route.proto:30
+
+- id: akst-chain-01
+  category: chain
+  component: akst
+  question: A TaskCreate arrives on the in-namespace akst command queue - trace it through to storage and the reply.
+  probes:
+    - {tool: component, arg: akst}
+    - {tool: trace, arg: "AkstService#handleTaskCreate"}
+    - {tool: flow, arg: TaskCreate}
+  expect:
+    - fact: TaskActionHandler.routeInbound gates the command with RoutingTable.resolveInbound
+      all: [TaskActionHandler, routeInbound, resolveInbound]
+      near_line: 90
+    - fact: handleTaskCreate normalises the payload with resolveFunctionBlockTaskData
+      all: [handleTaskCreate, resolveFunctionBlockTaskData]
+    - fact: the Task is persisted with E5StateService.insertOne
+      all: [handleTaskCreate, insertOne]
+      near_line: 209
+    - fact: enqueue metrics are recorded with VirtualQueueMetrics.addEnqueueCounter
+      all: [VirtualQueueMetrics, addEnqueueCounter]
+    - fact: the TaskQueued reply is published through RoutingAwarePublisher.publishResponse
+      all: [RoutingAwarePublisher, publishResponse]
+  evidence:
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/TaskActionHandler.java:71
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/TaskActionHandler.java:77
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/TaskActionHandler.java:90
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/AkstService.java:204
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/AkstService.java:209
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/AkstService.java:219
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/AkstService.java:223
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/routing/RoutingAwarePublisher.java:35
+
+- id: akst-chain-02
+  category: chain
+  component: akst
+  question: A worker polls the in-namespace akst with getTask - how is the task selected, marked and announced?
+  probes:
+    - {tool: contract, arg: getTask}
+    - {tool: trace, arg: "AkstService#getTask"}
+    - {tool: trace, arg: "TaskProcessor#getTask"}
+  expect:
+    - fact: TaskServiceGrpcImpl.getTask delegates to AkstService.getTask
+      all: [TaskServiceGrpcImpl, AkstService, getTask]
+    - fact: selection is the state-service TaskProcessor query over e5_task, held in TASK_TABLE_NAME
+      all: [TaskProcessor, TASK_TABLE_NAME]
+    - fact: the selected row is set to TaskStatus.PICKED with a picked time
+      all: [TaskStatus.PICKED, setPickedDateTime]
+    - fact: a TaskPicked transport is published with publishResponse
+      all: [AkstService, TaskPicked, publishResponse]
+      near_line: 388
+  evidence:
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/TaskServiceGrpcImpl.java:214
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/AkstService.java:371
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/AkstService.java:376
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/AkstService.java:387
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/AkstService.java:388
+    - platform/communication/state-service/src/main/java/e5/stateservice/service/TaskProcessor.java:18
+
+- id: akst-chain-03
+  category: chain
+  component: akst
+  question: How does the in-namespace akst handle a TaskComplete, when is it discarded, and where is the completion forwarded?
+  probes:
+    - {tool: trace, arg: "AkstService#handleTaskComplete"}
+    - {tool: flow, arg: TaskComplete}
+    - {tool: component, arg: akst}
+  expect:
+    - fact: the row is locked, checked and completed in one fetchAndUpdate call
+      all: [handleTaskComplete, fetchAndUpdate]
+      near_line: 96
+    - fact: rejectUnlessCompletable discards a completion unless the task is PICKED and inside its execution time
+      all: [rejectUnlessCompletable, isPastExecutionTime]
+    - fact: a discarded completion is signalled by TaskNotCompletableException and gets no response
+      all: [handleTaskComplete, TaskNotCompletableException]
+    - fact: the completion is published by RoutingAwarePublisher using RoutingTable.resolveResponse
+      all: [RoutingAwarePublisher, resolveResponse]
+    - fact: a locally owned destination resolves to the workflowEndpoint topic in ConfigRoutingTable
+      all: [ConfigRoutingTable, workflowEndpoint]
+  evidence:
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/AkstService.java:72
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/AkstService.java:96
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/AkstService.java:164
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/AkstService.java:191
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/routing/RoutingAwarePublisher.java:40
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/routing/ConfigRoutingTable.java:73
+
+- id: wf-worker-chain-01
+  category: chain
+  component: wf-worker
+  question: When a wf-worker function block delegates a task under protocol v2, what does RPADelegator call in task-sdk-java and what does the SDK then do?
+  probes:
+    - {tool: trace, arg: "RPADelegator#delegate"}
+    - {tool: trace, arg: "TaskProcessor#routeTask"}
+    - {tool: component, arg: wf-worker}
+  expect:
+    - fact: RPADelegator.delegate builds a TaskCreate transport and calls TaskProcessor.routeTask with an endpoint id
+      all: [RPADelegator, TaskProcessor, routeTask]
+    - fact: the endpoint id comes from getAkstDestinationEndpointId
+      all: [RPADelegator, getAkstDestinationEndpointId]
+    - fact: a token row is inserted before the send and marked dispatched after it
+      all: [RPADelegator, insertToken, markTaskDispatched]
+    - fact: TaskProcessor delegates to TaskProducerService.routeTask
+      all: [TaskProcessor, TaskProducerService]
+    - fact: the SDK publishes with routeTaskToKafka on KafkaOutboundEndpoint, keyed by the task identifier
+      all: [routeTaskToKafka, KafkaOutboundEndpoint]
+  evidence:
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/executionblock/functionblock/delegator/RPADelegator.java:71
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/executionblock/functionblock/delegator/RPADelegator.java:196
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/executionblock/functionblock/delegator/RPADelegator.java:197
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/executionblock/functionblock/delegator/RPADelegator.java:323
+    - platform/communication/task-sdk-java/src/main/java/com/e5/platform/sdk/tasks/TaskProcessor.java:36
+    - platform/communication/task-sdk-java/src/main/java/com/e5/platform/sdk/tasks/services/TaskProducerService.java:177
+    - platform/communication/task-sdk-java/src/main/java/com/e5/platform/sdk/tasks/services/TaskProducerService.java:261
+
+- id: task-sdk-java-chain-01
+  category: chain
+  component: task-sdk-java
+  question: How does task-sdk-java resolve the Kafka topic when routeTask is called for a v2 TaskTransport with an endpoint id?
+  probes:
+    - {tool: trace, arg: "TaskProducerService#routeTask"}
+    - {tool: component, arg: task-sdk-java}
+    - {tool: contract, arg: akstQueue}
+  expect:
+    - fact: the endpoint with the given endpointID in the task producer config is stamped as the routing-path destination
+      all: [TaskProducerService, getTaskProducer, getEndpointID]
+    - fact: the transport is validated against TaskTransport.schema.json
+      all: [validateTaskTransport, TaskTransport.schema.json]
+    - fact: getRoutingPaths picks the producer entry by taskType and resolves its source and destination endpoints
+      all: [getRoutingPaths, getSourceEndpoint, getDestinationEndpoint]
+    - fact: the send happens in routeTaskToKafka only when the destination type is EndpointType.kafka
+      all: [routeTaskToKafka, EndpointType.kafka]
+    - fact: platform-core rewrites the akstQueue endpoint topic from the worker config in updateAkstEndpoint
+      all: [updateAkstEndpoint, akstQueue]
+  evidence:
+    - platform/communication/task-sdk-java/src/main/java/com/e5/platform/sdk/tasks/services/TaskProducerService.java:100
+    - platform/communication/task-sdk-java/src/main/java/com/e5/platform/sdk/tasks/services/TaskProducerService.java:124
+    - platform/communication/task-sdk-java/src/main/java/com/e5/platform/sdk/tasks/services/TaskProducerService.java:177
+    - platform/communication/task-sdk-java/src/main/java/com/e5/platform/sdk/tasks/services/TaskProducerService.java:196
+    - platform/communication/task-sdk-java/src/main/java/com/e5/platform/sdk/tasks/services/TaskProducerService.java:261
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/config/ConfigsLoader.java:434
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/config/ConfigsLoader.java:476
+
+- id: wf-engine-chain-01
+  category: chain
+  component: wf-engine
+  question: A TaskComplete response reaches the engine's delegation-response topic under protocol v2 - trace it to the Temporal activity completion.
+  probes:
+    - {tool: trace, arg: "DelegationResponseInboundActionHandler#executeAction"}
+    - {tool: trace, arg: "FunctionBlockInboundActionHandler#executeAction"}
+    - {tool: component, arg: wf-engine}
+  expect:
+    - fact: the SDK's TaskEngine.initializeInboundEndpoints starts one KafkaWorker consumer on the InvokeFunctionBlock source endpoint
+      all: [TaskEngine, initializeInboundEndpoints, KafkaWorker]
+    - fact: DelegationResponseInboundActionHandler dispatches by taskType to FunctionBlockInboundActionHandler
+      all: [DelegationResponseInboundActionHandler, FunctionBlockInboundActionHandler]
+    - fact: a TaskComplete with COMPLETE_DELEGATION_ACTION calls completeFunctionBlockActivity
+      all: [FunctionBlockInboundActionHandler, completeFunctionBlockActivity]
+      near_line: 47
+    - fact: the activity is completed through E5TemporalClient.completeActivity
+      all: [completeFunctionBlockActivity, completeActivity]
+    - fact: workflow-manager is then told via sendInformationToWorkflowMangerForCompletedActivity
+      all: [FunctionBlockInboundActionHandler, sendInformationToWorkflowMangerForCompletedActivity]
+  evidence:
+    - platform/communication/task-sdk-java/src/main/java/com/e5/platform/sdk/tasks/TaskEngine.java:40
+    - platform/communication/task-sdk-java/src/main/java/com/e5/platform/sdk/tasks/TaskEngine.java:99
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/worker/DelegationResponseInboundActionHandler.java:35
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/worker/FunctionBlockInboundActionHandler.java:44
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/worker/FunctionBlockInboundActionHandler.java:47
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/worker/FunctionBlockInboundActionHandler.java:48
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/worker/FunctionBlockInboundActionHandler.java:160
+
+- id: wf-engine-chain-02
+  category: chain
+  component: wf-engine
+  question: How does the engine's AKST client poller get a task and what does it do with it?
+  probes:
+    - {tool: trace, arg: "AkstClientPoller#pollOnce"}
+    - {tool: component, arg: wf-engine}
+    - {tool: contract, arg: akstClientConfig}
+  expect:
+    - fact: AkstClientPoller calls isTaskAvailable and then getTask on its AkstClient
+      all: [AkstClientPoller, isTaskAvailable, getTask]
+    - fact: the AkstClient is TaskSdkAkstClient, which wraps the SDK's GrpcAkstTaskClient
+      all: [TaskSdkAkstClient, GrpcAkstTaskClient]
+      near_line: 27
+    - fact: the target and queue come from targetServer and vqName on AkstClientConfig
+      all: [AkstClientConfig, targetServer, vqName]
+    - fact: EngineAkstClientTaskProcessor hands the polled task to E5TemporalClient.launchUserAction
+      all: [EngineAkstClientTaskProcessor, launchUserAction]
+  evidence:
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/akst/AkstClientPoller.java:58
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/akst/AkstClientPoller.java:62
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/akst/TaskSdkAkstClient.java:27
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/wre/engine/akst/EngineAkstClientTaskProcessor.java:16
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/config/AkstClientConfig.java:23
+    - platform/communication/task-sdk-java/src/main/java/com/e5/platform/sdk/tasks/integrations/akst/GrpcAkstTaskClient.java:102
+
+- id: task-sdk-java-chain-02
+  category: chain
+  component: task-sdk-java
+  question: Which components in the communication system and the workflow library depend on e5-task-sdk-java, and on which version each?
+  probes:
+    - {tool: impact, arg: e5-task-sdk-java}
+    - {tool: component, arg: task-sdk-java}
+    - {tool: search, arg: e5-task-sdk-java version}
+  expect:
+    - fact: platform-core declares e5-task-sdk-java 0.7.7 as an api dependency
+      all: [platform-core, e5-task-sdk-java, 0.7.7]
+    - fact: akst-service (task-manager) declares e5-task-sdk-java 0.7.4
+      all: [akst-service, e5-task-sdk-java, 0.7.4]
+    - fact: task-reader declares e5-task-sdk-java 0.6.2
+      all: [task-reader, e5-task-sdk-java, 0.6.2]
+  evidence:
+    - platform/workflow-development/workflow-library/platform-core/build.gradle:242
+    - platform/communication/akst-service/build.gradle:27
+    - platform/communication/task-reader/build.gradle:48
+    - platform/communication/task-sdk-java/build.gradle:24
+
+- id: task-reader-chain-01
+  category: chain
+  component: task-reader
+  question: Trace one task-reader poll cycle from the RPC it calls to the message it publishes.
+  probes:
+    - {tool: trace, arg: "TaskReaderService#runPollIteration"}
+    - {tool: contract, arg: peekTask}
+    - {tool: component, arg: task-reader}
+  expect:
+    - fact: runPollIteration calls the peekTask RPC
+      all: [runPollIteration, peekTask]
+    - fact: akst answers peekTask from AkstInMemoryTaskStore.getCreatedAndPickedTasksInMemory when the in-memory store is enabled
+      all: [TaskServiceGrpcImpl, peekTask, getCreatedAndPickedTasksInMemory]
+    - fact: the workloads are wrapped in a ScalingEstimatorRequest and passed to sendTaskToKafka
+      all: [sendTaskToKafka, ScalingEstimatorRequest]
+    - fact: TaskAction produces to the dssTopic topic
+      all: [TaskAction, dssTopic]
+    - fact: repeated RPC failures trigger sendOverrideToMaxWorkload, which sets overrideToMaxReplicas
+      all: [sendOverrideToMaxWorkload, overrideToMaxReplicas]
+  evidence:
+    - platform/communication/task-reader/src/main/java/com/e5/taskreader/service/TaskReaderService.java:141
+    - platform/communication/task-reader/src/main/java/com/e5/taskreader/service/TaskReaderService.java:152
+    - platform/communication/task-reader/src/main/java/com/e5/taskreader/service/TaskReaderService.java:165
+    - platform/communication/task-reader/src/main/java/com/e5/taskreader/service/TaskAction.java:20
+    - platform/communication/task-reader/src/main/java/com/e5/taskreader/service/TaskAction.java:31
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/TaskServiceGrpcImpl.java:164
+    - platform/workflow-development/workflow-library/platform-core/src/main/java/com/e5/platform/core/akst/service/TaskServiceGrpcImpl.java:169
+
+- id: wf-scaffolding-chain-01
+  category: chain
+  component: wf-scaffolding
+  question: How does the workflow built from wf-scaffolding end up running inside the variant image?
+  probes:
+    - {tool: component, arg: wf-scaffolding}
+    - {tool: component, arg: variant-scaffolding}
+    - {tool: impact, arg: SampleWorkflow}
+  expect:
+    - fact: wf-scaffolding is group e5.workflow with root project name SampleWorkflow
+      all: [wf-scaffolding, e5.workflow, SampleWorkflow]
+    - fact: wf-scaffolding compiles against e5-platform-core 1.10.0
+      all: [wf-scaffolding, e5-platform-core, 1.10.0]
+    - fact: variant-scaffolding depends on e5.workflow SampleWorkflow 1.11.5
+      all: [variant-scaffolding, SampleWorkflow, 1.11.5]
+    - fact: variant-scaffolding's App passes a SampleWorkflow instance to E5WorkflowEngine.forVariant
+      all: [App, forVariant, SampleWorkflow]
+    - fact: SampleWorkflow registers SampleDemoAggregator in registerAggregators
+      all: [registerAggregators, SampleDemoAggregator]
+  evidence:
+    - platform/workflow-development/workflow-library/wf-scaffolding/build.gradle:17
+    - platform/workflow-development/workflow-library/wf-scaffolding/build.gradle:138
+    - platform/workflow-development/workflow-library/wf-scaffolding/settings.gradle:1
+    - platform/workflow-development/workflow-library/wf-scaffolding/src/main/java/e5/sampleworkflow/SampleWorkflow.java:56
+    - platform/workflow-development/workflow-library/variant-scaffolding/build.gradle:59
+    - platform/workflow-development/workflow-library/variant-scaffolding/src/main/java/e5/runner/App.java:21
+    - platform/workflow-development/workflow-library/variant-scaffolding/src/main/java/e5/runner/App.java:24
+
+# ------------------------------------------------------------------------------- deploy (4)
+
+- id: tm-deploy-01
+  category: deploy
+  component: task-manager
+  question: What do task-manager's deployment-configs declare for the QA image, its environment variables and its node selector?
+  probes:
+    - {tool: component, arg: task-manager}
+    - {tool: contract, arg: e5-platform-ss-task-manager}
+    - {tool: search, arg: task-manager deployment-configs qa-config}
+  expect:
+    - fact: the deployment is named task-manager and its image repository is e5-platform-ss-task-manager
+      all: [qa-config.yaml, e5-platform-ss-task-manager]
+    - fact: the image tag is v1.3.5-RELEASE-AKST-25-09-2026-001
+      all: [task-manager, v1.3.5-RELEASE-AKST-25-09-2026-001]
+    - fact: configuration is passed as the akstService, dbconfig, kafka and routingTable env vars
+      all: [akstService, routingTable, dbconfig]
+    - fact: the QA node selector is allocationtags e5-subsystem-qa02
+      all: [allocationtags, e5-subsystem-qa02]
+  evidence:
+    - platform/communication/akst-service/deployment-configs/qa-config.yaml:1
+    - platform/communication/akst-service/deployment-configs/qa-config.yaml:4
+    - platform/communication/akst-service/deployment-configs/qa-config.yaml:5
+    - platform/communication/akst-service/deployment-configs/qa-config.yaml:11
+    - platform/communication/akst-service/deployment-configs/qa-config.yaml:17
+    - platform/communication/akst-service/deployment-configs/qa-config.yaml:34
+
+- id: tm-deploy-02
+  category: deploy
+  component: task-manager
+  question: How is the task-manager image built and what does the container run?
+  probes:
+    - {tool: component, arg: task-manager}
+    - {tool: search, arg: akst-service Dockerfile}
+  expect:
+    - fact: the build stage is gradle:8.10-jdk17 and runs the shadowJar task
+      all: [gradle:8.10-jdk17, shadowJar]
+    - fact: the run stage is amazoncorretto:21.0.4-alpine3.20
+      all: [Dockerfile, amazoncorretto:21.0.4-alpine3.20]
+    - fact: the shadow jar's Main-Class is com.e5.akst.core.service.AkstServiceStarter
+      all: [Main-Class, com.e5.akst.core.service.AkstServiceStarter]
+  evidence:
+    - platform/communication/akst-service/Dockerfile:2
+    - platform/communication/akst-service/Dockerfile:15
+    - platform/communication/akst-service/Dockerfile:17
+    - platform/communication/akst-service/Dockerfile:21
+    - platform/communication/akst-service/build.gradle:94
+
+- id: task-reader-deploy-01
+  category: deploy
+  component: task-reader
+  question: How is the task-reader image built and what does the container run?
+  probes:
+    - {tool: component, arg: task-reader}
+    - {tool: search, arg: task-reader Dockerfile}
+  expect:
+    - fact: the run stage is amazoncorretto:17-alpine
+      all: [task-reader, amazoncorretto:17-alpine]
+    - fact: the build stage is gradle:8.10-jdk17
+      all: [task-reader, gradle:8.10-jdk17]
+    - fact: the jar's Main-Class is com.e5.taskreader.TaskReader
+      all: [Main-Class, com.e5.taskreader.TaskReader]
+  evidence:
+    - platform/communication/task-reader/Dockerfile:2
+    - platform/communication/task-reader/Dockerfile:16
+    - platform/communication/task-reader/Dockerfile:19
+    - platform/communication/task-reader/build.gradle:110
+
+- id: variant-scaffolding-deploy-01
+  category: deploy
+  component: variant-scaffolding
+  question: How is the variant image packaged, what is its main class, and how do the deployment manifests select a role?
+  probes:
+    - {tool: component, arg: variant-scaffolding}
+    - {tool: contract, arg: WORKER_MODE}
+    - {tool: search, arg: variant-scaffolding Dockerfile}
+  expect:
+    - fact: the Dockerfile is a single amazoncorretto:17 stage that copies a prebuilt jar
+      all: [variant-scaffolding, amazoncorretto:17]
+    - fact: the fat jar's Main-Class is e5.runner.App
+      all: [Main-Class, e5.runner.App]
+    - fact: the jar inlines its runtimeClasspath with zipTree
+      all: [zipTree, runtimeClasspath]
+    - fact: the engine manifest sets WORKER_MODE to WF_ENGINE
+      all: [wf-engine-deployment.yaml, WF_ENGINE]
+    - fact: the aggregator manifest sets WF_AGGREGATOR and an AGGREGATOR_NAME env var
+      all: [wf-aggregator-deployment.yaml, AGGREGATOR_NAME]
+  evidence:
+    - platform/workflow-development/workflow-library/variant-scaffolding/Dockerfile:1
+    - platform/workflow-development/workflow-library/variant-scaffolding/build.gradle:34
+    - platform/workflow-development/workflow-library/variant-scaffolding/build.gradle:37
+    - platform/workflow-development/workflow-library/variant-scaffolding/ci/wf-engine-deployment.yaml:54
+    - platform/workflow-development/workflow-library/variant-scaffolding/ci/wf-aggregator-deployment.yaml:54
+    - platform/workflow-development/workflow-library/variant-scaffolding/ci/wf-aggregator-deployment.yaml:57

@@ -1,0 +1,4 @@
+ddad70487aacab6b7b6aab864a48da9eda741ecbeecabb66a8964dfb1a69212b  evals/held-out.yaml
+fd62184eaf2bb4aedf99577d29c1e7ba5f6326343dd499468583e3002d6380e7  evals/ground-truth/communication.yaml
+09efc11b4cd0330d6cc913ff5f8a69e1bbde10be9d9271fe68e03d47c61be916  evals/ground-truth/reporting-apps-delivery.yaml
+a5ca213b6fe5d78a35ea2625071707b34c600558592981623f1208c9d5e0c8a5  evals/ground-truth/subsystems.yaml

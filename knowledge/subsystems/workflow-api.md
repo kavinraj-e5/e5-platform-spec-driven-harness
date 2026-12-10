@@ -4,7 +4,7 @@ name: Workflow API
 repo: e5-platform-ss-workflow-api
 repo_path: platform-whole-context/subsystem-workflow-interaction-support/e5-platform-ss-workflow-api
 branch: release/v1.5.0
-commit: bb91723
+commit: 3ae06f0
 language: java
 build: maven
 deployment: workflow-api-pl-subsystem

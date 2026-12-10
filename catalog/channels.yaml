@@ -1,0 +1,176 @@
+# Logical Kafka channels: which per-service topic keys mean the same topic.
+#
+# The code names a topic differently in every service, and the real topic names are injected
+# at deploy time, so this equivalence cannot be extracted. It is declared here once, and the
+# gate (gates/channels.py, run by `e5 check`) keeps it honest on every sync:
+#   * a send or listen site whose key is in no channel is reported with its file and line
+#   * a key listed here that no longer appears in the code is an error
+# Add an entry only after reading both ends in the code; put what you read under `verified`.
+channels:
+  - name: task-manager-inbound
+    purpose: >
+      The command queue of the subsystem task manager (the Global Router). Every TaskCreate,
+      TaskComplete and other task command addressed to the task manager is produced here.
+      NOT the per-workflow akst command queue (channel akst-command-queue), although both are
+      read through a config key called akstCmdQEndpoint.
+    producers:
+      - {component: interface,           key: kafka.topic.producer.task-manager}
+      - {component: workflow-manager,    key: taskManagerInboundEndPoint}
+      - {component: workflow-ops,        key: TASK_MANAGER_INBOUND_TOPIC}
+      - {component: dynamic-scaling,     key: task-manager.kafka.producer.topic}
+      - {component: monitoring-service,  key: taskManagerCommandTopic}
+      - {component: credential-monitor,  key: taskManagerCommandTopic}
+      - {component: non-rpa-worker-core, key: tmCommandTopic}
+      - {component: task-sdk-python,     key: topicName}
+    consumers:
+      - {component: task-manager,     key: akstCmdQEndpoint}
+    verified:
+      - interface KafkaProducerService.java:14,23 with application.yml (TASK_MANAGER_INBOUND_TOPIC)
+      - workflow-manager ScaleAppWorkerService.java:90-96, TaskCompletionUtil.java:82-83
+      - akst-service TaskActionImpl.java:50 sets the listener topic from AkstConfig.akstCmdQEndpoint
+      - workflow-ops task_manager.py:38, async_task_manager.py:316
+      - dynamic-scaling KafkaProducerService.java:15,24 (sendRequestToTaskManager) with application.yaml:83 (TASK_MANAGER_INBOUND_TOPIC, the env var interface also reads; default e5_task_manager_cmdq)
+      - monitoring-service TaskAction.java:23,37,48 sends TaskTransport TaskCreate/TaskComplete to taskManager.topics.command (.env:3 e5_qa_task_manager_cmdq)
+      - credential-monitor TaskHandler.java:38,50,109 same config path taskManager.topics.command, same TaskTransport commands
+      - non-rpa-worker-core PlatformTaskDispatcher.java:277,332 sends TaskComplete to PlatformConfig.tmCommandTopic (TM_COMMAND_TOPIC)
+      - devops-pipeline deployment-config-generator services/workflow/fb_worker.py:34,58,61 sets TM_COMMAND_TOPIC from SSM taskManager.cmdQueue (utils.py:328) next to TM_GRPC_URL = task-manager-pl-subsystem; fb_worker.py:180 sets PLATFORM_FB_OUTBOUND_COMMAND_TOPIC from the same value
+      - rf-fb-worker-core FBCore.py:656 puts PLATFORM_FB_OUTBOUND_COMMAND_TOPIC in topicName; task-sdk-python TopicProducer.py:33,38 produces to it. topicName is a pass-through key - it also carries akst-command-queue
+      - devops-pipeline services/workflow/akst.py:92-95 names the global router topic e5_{env}_task_manager_cmdq
+      - NOT in the repos - the literal value of the task manager's own akstCmdQEndpoint and of SSM taskManager.cmdQueue (akst-service deployment-configs hold the placeholder "testtopic")
+
+  - name: task-manager-outbound
+    purpose: What the task manager publishes back to the services that created or own a task.
+    producers:
+      - {component: task-manager,     key: workflowEndpoint}
+      - {component: task-manager,     key: endpointUri}
+    consumers:
+      - {component: interface,        key: kafka.topic.consumer.task-manager}
+      - {component: workflow-manager, key: taskManagerOutboundEndPoint}
+      - {component: dynamic-scaling,  key: task-manager.kafka.consumer.topic}
+    verified:
+      - interface KafkaStreamService.java:56 with application.yml (TASK_MANAGER_OUTBOUND_TOPIC)
+      - workflow-manager WorkflowManagerEngine.java:128
+      - akst-service AkstService.java:293 sends TaskPicked to AkstConfig.workflowEndpoint
+      - akst-service TaskActionHandler.java:57 sets endpointUri = AkstConfig.workflowEndpoint; BaseTaskHandler.java:24 sends the handler result there
+      - dynamic-scaling TaskManagerBatchConsumer.java:39 (TaskTransport) with application.yaml:81 (TASK_MANAGER_OUTBOUND_TOPIC, default source_topic)
+      - same literal on both ends - akst-service deployment-configs/dev-config.yaml:12 workflowEndpoint "source_topic"; dynamic-scaling deployment-configs/dev-config.yaml:100-101 TASK_MANAGER_OUTBOUND_TOPIC 'source_topic'
+      - NOT the same topic as credential-distribution-service key task-manager.kafka.consumer.topic (same key name, see akst-workload)
+
+  - name: akst-command-queue
+    purpose: >
+      The command queue of the akst that runs inside one workflow namespace
+      ({base}_akst_cqueue, one topic per workflow variant). Workers of that workflow produce
+      TaskComplete and other task commands here. A different topic from task-manager-inbound.
+    producers:
+      - {component: non-rpa-worker-core, key: akstCommandTopic}
+      - {component: task-sdk-python,     key: topicName}
+    consumers:
+      - {component: akst,                key: listenerTopic}
+    verified:
+      - devops-pipeline deployment-config-generator services/kafka.py:66 akst_cmdq_topic = {base}_akst_cqueue
+      - services/workflow/akst.py:61 akstCmdQEndpoint = akst_cmdq_topic; platform-core akst/service/TaskActionImpl.java:52 listenerTopic(akstConfig.getAkstCmdQEndpoint()); microworker/KafkaMicroworker.java:57 listens
+      - services/workflow/fb_worker.py:62 AKST_COMMAND_TOPIC = akst_cmdq_topic; non-rpa-worker-core EventPublisherFactory.java:27,36 and TaskCompletionSender.java:96 send TaskTransport TaskComplete
+      - services/workflow/fb_worker.py:168-169 FB_OUTBOUND_COMMAND_TOPIC = akst_cmdq_topic; rf-fb-worker-core utils/message_utils.py:203 puts it in topicName; task-sdk-python TopicProducer.py:33,38 produces
+      - platform-core listenerTopic is a shared listen site - the wf-engine role points it at workflow-trigger instead
+      - also produced by wf-worker (worker.py:177 akstEndpoint, TaskTransportUtil.java:29-45) at a run-time site with no key
+
+  - name: workflow-trigger
+    purpose: >
+      Inbound actions for one workflow's engine ({base}_wf-trigger). The scheduled trigger
+      publishes the LAUNCH_WORKFLOW_ACTION WorkflowEvent here and the engine consumes it.
+    producers:
+      - {component: wf-trigger, key: inboundActionEndpoint}
+    consumers:
+      - {component: wf-engine,  key: listenerTopic}
+    verified:
+      - platform-core trigger/WorkflowTrigger.java:46,60-61 sends WorkflowEvent to TriggerConfig.outboundEndpoint
+      - devops-pipeline services/workflow/trigger.py:76 outboundEndpoint = trigger_outbound_topic; services/workflow/engine.py:49 inboundActionEndpoint = trigger_outbound_topic (kafka.py:64)
+      - platform-core wre/engine/worker/InboundActionWorker.java:57 listenerTopic(engineConfig.getInboundActionEndpoint()), WorkflowEvent.class
+
+  - name: workflow-events
+    purpose: >
+      The event stream of one workflow ({base}_wf-events). The engine and worker append
+      workflow events; each aggregator pod consumes them.
+    producers:
+      - {component: wf-engine,     key: kafkaTopic}
+      - {component: wf-worker,     key: kafkaTopic}
+    consumers:
+      - {component: wf-aggregator, key: eventAppenderTopic}
+    verified:
+      - platform-core event/emitter/eventsync/EventSink.java:34 builds KafkaAppender(eventStreamOutboundEndpoint); KafkaAppender.java:24,38 sends
+      - platform-core wre/engine/E5WorkflowEngine.java:86 and worker/InBoundActionHandler.java:77 init the emitter from eventStreamOutboundEndpoint
+      - devops-pipeline services/workflow/engine.py:48, worker.py:164 eventStreamOutboundEndpoint = event_stream_outbound_topic; aggregator.py:102 aggregatorInboundEndpoint = the same value (kafka.py:63)
+      - platform-core event/receiver/Aggregator.java:89-90 KafkaConsumer(aggregatorInboundEndpoint); KafkaConsumer.java:21,28 listens
+      - kafkaTopic is also the send site of AggregatorStateSink.java:27 (the aggregator's own outbound topic), which is not this channel
+
+  - name: akst-metrics
+    purpose: Task metrics emitted by the in-namespace akst and ingested by dynamic-scaling (DSS).
+    producers:
+      - {component: akst,            key: metricsEndpoint}
+    consumers:
+      - {component: dynamic-scaling, key: metricsIngestionConfig.kafka.topicTaskMetrics}
+    verified:
+      - platform-core akst/metrics/MetricEventEmitter.java:12,16 sends to AkstConfig.metricsEndpoint
+      - devops-pipeline services/workflow/akst.py:65-66 metricsEndpoint = akst_metrics_topic; kafka.py:67 = e5_{env}_akst_metrics_endpoint
+      - dynamic-scaling MetricsConsumer.java:85-86 (AkstMetric) with application.yaml:26 (KAFKA_TOPIC_TASK_METRICS); deployment-configs/dev-config.yaml:35-36 value 'e5_dev_akst_metrics_endpoint'
+      - not declared - the task manager's metricsEndpoint (akst-service MetricEventEmitter.java:12,17); its value is not in the repos (placeholder "akst_metrics")
+
+  - name: akst-workload
+    purpose: >
+      The workload report task-reader republishes every minute (pending tasks per virtual
+      queue). Read by the dynamic-scaling estimator and by cds under different consumer groups.
+    producers:
+      - {component: task-reader,     key: topic}
+    consumers:
+      - {component: dynamic-scaling, key: scalingEstimatorConsumerConfig.topic}
+      - {component: cds,             key: task-manager.kafka.consumer.topic}
+    verified:
+      - task-reader TaskAction.java:20,31 sends to KafkaConfig.dssTopic; TaskReaderService.java:165,173,196 the payload is ScalingEstimatorRequest
+      - dynamic-scaling ScalingEstimatorConsumer.java:64-69 consumes ScalingEstimatorRequest; application.yaml:38 KAFKA_TOPIC_SCALING_ESTIMATOR default akst_workload; deployment-configs/dev-config.yaml:52-53 'akst_workload'
+      - credential-distribution-service TaskEventPayloadKafkaAdapter.java:18-20,41-44 "Reads TaskReader workload updates" (AkstWorkloadRequest); application.yaml:67 KAFKA_TOPIC_CREDENTIAL_DISTRIBUTOR default akst_workload; deployment-configs/dev-config.yaml:35-36 'akst_workload'
+      - devops-pipeline services/workflow/task_reader.py:21 dssTopic comes from SSM (task_reader.env.kafka.dssTopic) - the producer's literal value is NOT in the repos; the link to the producer is the payload type
+
+  - name: rn-credential-events
+    purpose: >
+      Credential state events from the Resource Navigator (RN). The producer is outside the
+      indexed repos.
+    producers: []        # RN: no repository supplied
+    consumers:
+      - {component: cds,             key: rn.kafka.credential-events.consumer.topic}
+      - {component: dynamic-scaling, key: credentialEventsConsumerConfig.topic}
+    verified:
+      - credential-distribution-service CredentialEventKafkaAdapter.java:48-51 (CredentialStateEvent) with application.yaml:74 (KAFKA_TOPIC_RN_CREDENTIAL_EVENTS); deployment-configs/dev-config.yaml:44-45 'rn_credential_events'
+      - dynamic-scaling CredentialEventConsumer.java:64-66 (CredentialStateEvent) with application.yaml:51 (KAFKA_TOPIC_RN_CREDENTIAL_EVENTS, default rn_credential_events)
+      - NOT the fb-worker CREDENTIAL_EVENTS_TOPIC (e5-{env}-credential-events, kafka.py:62), which is a different topic
+
+  - name: audit-events
+    purpose: CloudEvents audit records (e5.audit.events) consumed by audit-service.
+    producers:
+      - {component: workflow-api,  key: effectiveAuditEventsTopic}
+    consumers:
+      - {component: audit-service, key: kafka.topics.audit-events}
+    verified:
+      - workflow-api AuditEventProducer.java:57,74 sends CloudEventAuditDto JSON to KafkaTopicsConfig.getEffectiveAuditEventsTopic(); KafkaTopicsConfig.java:38,73-74 default e5.audit.events; application.yml:129 KAFKA_TOPIC_AUDIT_EVENTS
+      - audit-service CloudEventsAuditConsumer.java:90-95,114 reads CloudEventAuditDto from ${kafka.topics.audit-events:e5.audit.events}; application.yml:103 KAFKA_TOPIC_AUDIT_EVENTS
+      - with kafka.topics.legacy.enabled workflow-api sends to the literal workflow-audit instead (KafkaTopicsConfig.java:74), which audit-service does not read
+      - webhook-service also produces here (application.yml:94 e5.audit.events) at a run-time site with no key (AuditKafkaProducer.java:94)
+
+  - name: webhook-requests
+    purpose: Webhook delivery requests (e5.webhook.requests) for webhook-service, as CloudEvents.
+    producers:
+      - {component: workflow-api,    key: topic}
+    consumers:
+      - {component: webhook-service, key: kafka.topics.webhook-requests}
+    verified:
+      - workflow-api WebhookRequestProducer.java:115,185 sends a CloudEvent to WebhookServiceConfig.topic; WebhookServiceConfig.java default "e5.webhook.requests"; application.yml:137 WEBHOOK_SERVICE_TOPIC
+      - webhook-service WebhookKafkaConsumer.java:78-82 listens on ${kafka.topics.webhook-requests:e5.webhook.requests}; application.yml:91 KAFKA_TOPIC_WEBHOOK_REQUESTS
+
+  - name: webhook-requests-dlq
+    purpose: Dead letters of webhook-service. Two send sites, one property; no consumer in the indexed repos.
+    producers:
+      - {component: webhook-service, key: deadLetterTopic}
+      - {component: webhook-service, key: dlqTopic}
+    consumers: []        # none found in the indexed repos
+    verified:
+      - webhook-service DeadLetterEventPublisher.java:29,44 @Value ${kafka.topics.webhook-requests-dlq:webhook-dead-letters}
+      - webhook-service DeadLetterService.java:34,51 KafkaTopicsConfig.getWebhookRequestsDlq() (prefix kafka.topics, KafkaTopicsConfig.java:20,28 default e5.webhook.requests.dlq); application.yml:92 sets the property for both

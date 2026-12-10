@@ -29,7 +29,7 @@ Locate the knowledge base: prefer `$E5_KB_ROOT`; otherwise read the path from
 
    It stops at the first failing extractor. The checkout, compile and call-graph steps are
    advisory: a repo that does not compile is reported and the sync carries on. Flags:
-   `--no-fetch` skips fetching, `--no-build` skips compiling, `--force` re-reads every repo.
+   `--no-fetch` skips fetching, `--with-build` also compiles the JVM repos (slow, off by default), `--force` re-reads every repo.
 
    **A checkout with local edits is never touched** (reported as DIRTY), and nothing is read
    from it: the facts always describe the indexed release. Changes are made in change-set

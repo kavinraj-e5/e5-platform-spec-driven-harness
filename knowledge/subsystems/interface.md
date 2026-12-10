@@ -3,7 +3,7 @@ type: subsystem
 name: Interface
 repo: e5-platform-ss-interface
 repo_path: platform-whole-context/subsystem-workflow-interaction-support/interface
-branch: release/v1.7.6
+branch: release/v1.8.0
 commit: d663d62
 language: java
 build: gradle
@@ -18,7 +18,7 @@ called_by: [neos, automation-hub]
 provenance: code
 verified: 2026-10-04
 deployed_in_qa: v1.6.8
-deployment_lag: release/v1.7.6 available, v1.6.8 running
+deployment_lag: release/v1.8.0 available, v1.6.8 running
 prose_reviewed_at_commit: 83c3373
 ---
 

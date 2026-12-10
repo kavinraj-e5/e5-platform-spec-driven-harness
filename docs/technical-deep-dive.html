@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E5 Spec-Driven Harness: Deep Technical Implementation</title><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="w"><h1>Deep Technical Implementation</h1><p>Every stage of the build, the data it produces, and the checks around it. Start with the <a style="color:#fff" href="technical-overview.html">overview</a> if you have not read it.</p></div></header>
+<main>
+<nav class="toc"><a href="#principles">Principles</a><a href="#source">1. Source</a><a href="#checkouts">2. Checkouts</a><a href="#build">3. Compile</a><a href="#extract">4. Extractors</a><a href="#graphs">5. Graphs</a><a href="#callgraph">6. Call graph</a><a href="#nav">7. Navigation</a><a href="#hooks">8. Plugin</a><a href="#gates">9. Gates</a><a href="#creds">10. Credentials</a><a href="#tests">11. Tests</a><a href="#ext">12. Extending</a><a href="#gaps">Gaps</a></nav>
+
+<h2 id="principles">Design principles</h2>
+<table>
+<tr><th>Principle</th><th>How it shows up</th></tr>
+<tr><td>No inference</td><td>No LLM, no network and no ranking in the extractors or the <code>kb_*</code> tools. Retrieval is navigation by path and exact name. Earlier word-overlap retrieval scored 15 to 40 percent on real stories, so it was removed.</td></tr>
+<tr><td>Every fact has provenance</td><td>A fact records its kind, name, repo, path, line, the extractor that found it and a confidence label.</td></tr>
+<tr><td>Silence is checkable</td><td>Extraction profiles say which extractors must find <i>nothing</i> for a component. A hit there is an error, so &ldquo;found nothing&rdquo; cannot hide a broken extractor.</td></tr>
+<tr><td>Facts describe the release</td><td>Everything is read from the pinned release branch of a bare mirror, or from a clean checkout at that exact commit.</td></tr>
+<tr><td>Deploy-time values are not facts</td><td>Kafka topics and queue bindings are injected by the pipeline, so they are excluded. A blocking gate enforces this.</td></tr>
+</table>
+
+<h2 id="source">1. Source: bare mirrors and release pinning</h2>
+<p><code>tools/mirror.py</code> keeps one bare mirror per registry id at <code>~/.e5/cache/&lt;id&gt;.git</code>. The id is the registry id, not the GitHub repo name: for example id <code>task-manager</code> lives in repo <code>e5-platform-core</code>.</p>
+<ul>
+<li><code>registry.yaml</code> pins each repo&rsquo;s <code>branch</code> (a <code>release/vX.Y.Z</code>) and <code>commit</code>. The latest release is chosen by numeric version sort, not by <code>main</code>.</li>
+<li>Authentication is attached per fetch by <code>credentials.authed_url()</code>. The mirror&rsquo;s stored origin is the plain URL.</li>
+<li><code>tools/registry_update.py</code> re-points the pins from the mirrors. It is a manual maintainer step.</li>
+</ul>
+<p>Reading working copies is what produced the original defect: the registry recorded whichever branch each checkout was on, and one was a year-old <code>main</code>.</p>
+
+<h2 id="checkouts">2. Checkouts: the platform folder</h2>
+<p><code>tools/checkouts.py</code> lays each repo out as a <b>detached git worktree</b> of its mirror at <code>platform/&lt;system folder&gt;/&lt;area&gt;/&lt;repo&gt;</code>. Folder names equal the <code>knowledge/</code> folders, taken from the catalog&rsquo;s system and the area lists in <code>gen_system_readmes.py</code>.</p>
+<table>
+<tr><th>State</th><th>Meaning</th><th>Sync does</th></tr>
+<tr><td><code>ok</code></td><td>Clean and at the pinned branch tip</td><td>Nothing.</td></tr>
+<tr><td><code>missing</code></td><td>No worktree yet</td><td>Prunes stale worktrees, then <code>worktree add --detach</code>.</td></tr>
+<tr><td><code>behind</code></td><td>The release moved or the pin changed</td><td><code>checkout --detach</code> to the new ref.</td></tr>
+<tr><td><code>dirty</code></td><td>Local edits</td><td>Leaves it alone and reports it. Build and LSP steps skip it.</td></tr>
+<tr><td><code>no-mirror</code></td><td>The fetch has not run</td><td>Reports a failure.</td></tr>
+</table>
+<p>The dirty test is <code>git diff --ignore-cr-at-eol --quiet HEAD</code>, because some repos commit CRLF files under an <code>eol=lf</code> rule and would otherwise look edited on a fresh checkout. A worktree shares its mirror&rsquo;s git config, so it carries no credential.</p>
+
+<h2 id="build">3. Compile and bytecode</h2>
+<p><code>tools/build_step.py</code> builds every JVM repo at its indexed commit with gradle or maven, using JFrog credentials for private dependencies, and reads the bytecode (via <code>scip_pilot.py</code>). State is cached per commit in <code>graph/build-state.json</code>, so a repo whose commit did not move is not rebuilt. <code>--force</code> rebuilds all. A failed build is reported as <code>NO-BUILD</code> and does not stop the sync.</p>
+
+<h2 id="extract">4. Declared extractors</h2>
+<p>The extractor bodies live in <code>extract/declared/</code> behind real parsers in <code>extract/parse/</code>: Java and Python (tree-sitter), proto, GraphQL, SQL and YAML. The registry in <code>tools/extractors.py</code> maps names to them: <code>proto</code>, <code>graphql</code>, <code>events</code>, <code>routing</code>, <code>migrations</code>, <code>config</code>, <code>worker_roles</code>, <code>handlers</code>, <code>sdk_imports</code>, <code>db_bindings</code>, <code>rf_keywords</code>.</p>
+<h3>The fact record</h3>
+<pre><code>{ "id":           "&lt;kind&gt;:&lt;repo&gt;:&lt;path&gt;:&lt;line&gt;:&lt;name&gt;",   // unique per occurrence
+  "contract_key": "&lt;kind&gt;:&lt;name&gt;",                      // identity across repos
+  "kind", "name", "repo", "path", "line",
+  "provenance":   "&lt;extractor&gt;",
+  "confidence":   "EXTRACTED",
+  "props":        { ... } }</code></pre>
+<p>A fact is an <i>occurrence</i>. A contract is an <i>identity</i>. Several repos vendor the same <code>.proto</code>, so joins and release diffs key on <code>contract_key</code>.</p>
+<h3>Profiles</h3>
+<p><code>tools/profiles.py</code> assigns each component a profile that declares <code>runs</code> (extractors to run, an optimisation) and <code>na</code> (extractors that must find nothing, a checkable claim). <code>sync.py</code> is scoped per component and path glob, runs the <code>na</code> extractors too, and keys work on (component, commit), so an unchanged commit does no work. A repo with signals no profile explains is reported by <code>probe.py</code>. It never falls back to a default.</p>
+
+<h2 id="graphs">5. The graphs built from facts and code</h2>
+<table>
+<tr><th>Module</th><th>Output</th><th>How it works</th></tr>
+<tr><td><code>codegraph.py</code></td><td>entry points, service-to-service edges</td><td>Static literals at call sites, for example a <code>ServiceType</code> enum value.</td></tr>
+<tr><td><code>async_graph.py</code></td><td><code>graph/async-facts.jsonl</code></td><td>Who produces and who handles each task route. Asynchronous links have no proto or schema, so they were previously invisible.</td></tr>
+<tr><td><code>rpc_graph.py</code></td><td><code>graph/rpc-facts.jsonl</code></td><td>Who <i>serves</i> (a class extending <code>XxxGrpc.XxxImplBase</code>) and who <i>calls</i> each RPC, read with tree-sitter. Needed because several repos vendor the same proto.</td></tr>
+<tr><td><code>gql_tasks.py</code></td><td><code>graph/gql-task-facts.jsonl</code></td><td>Which task each GraphQL operation sends, by following the calls with declared-type resolution, never by matching similar names.</td></tr>
+<tr><td><code>build_graph.py</code></td><td><code>graph/build-facts.jsonl</code></td><td>Which deployable embeds which library at which version, from build files. Fails on protocol version skew.</td></tr>
+<tr><td><code>consumers.py</code></td><td><code>graph/consumer-build-facts.jsonl</code></td><td>Repos outside the platform (customer workflows and apps) and the library pins they hold. Only build files are read, through the GitHub API.</td></tr>
+<tr><td><code>lib_versions.py</code></td><td><code>graph/library-versions.json</code></td><td>Newest published version of each internal library, from JFrog, so lagging consumers can be listed.</td></tr>
+<tr><td><code>task_flows.py</code></td><td><code>graph/flow-facts.jsonl</code></td><td>Validates the authored <code>task-flows.yaml</code>: an ordered chain of hops per kind of work.</td></tr>
+</table>
+
+<h2 id="callgraph">6. The method-level call graph</h2>
+<p><code>tools/call_graph.py</code> writes <code>graph/call-facts.jsonl</code>, one row per method or function with the calls it makes and their lines. It skips tests, generated protobuf and <code>_pb2</code> files and reads only clean checkouts, falling back to a mirror export for a dirty one.</p>
+<table>
+<tr><th>Language</th><th>Resolver</th><th>Rule</th></tr>
+<tr><td>Java</td><td>tree-sitter in <code>java_ast.py</code></td><td>The receiver&rsquo;s <i>declared</i> type is read from a local, parameter or field in the same file. A capitalised receiver is a static call. A call with no receiver resolves to the same class. Anything else is recorded as unresolved, <b>never linked by name</b>.</td></tr>
+<tr><td>Python</td><td>pyright over LSP (<code>lsp_client.py</code>), using <code>callHierarchy</code></td><td>pyright waits for a <code>workspace/didChangeConfiguration</code> push before answering, and file URIs are percent-encoded, so paths are decoded before matching.</td></tr>
+</table>
+<p><code>kb_trace</code> walks these rows from a handler. Names are exact. An ambiguous name returns candidates. Callees that go nowhere fold into <code>also_calls</code>. Call sites are labelled <code>calls_rpc</code>, <code>serves_rpc</code>, <code>sends</code> or <code>calls_outside_repo</code>.</p>
+
+<h2 id="nav">7. Serving: kb_nav and the MCP server</h2>
+<p><code>tools/kb_nav.py</code> holds all the logic and uses only the standard library. <code>tools/mcp_server.py</code> is a transport wrapper (stdio locally, streamable HTTP for a hosted service), so the knowledge stays usable from a shell as <code>./e5 kb ...</code> even without the <code>mcp</code> package. Every function returns a document or an extracted fact, or says plainly that nothing is recorded.</p>
+<p><code>tools/gen_system_readmes.py</code> regenerates the navigation layer: system READMEs, area READMEs and <code>dependencies.md</code>. Prose about <i>why</i> something exists is authored. Member tables, the list of documents per component and the dependencies are generated from the catalog, the files on disk and <code>build-facts</code>.</p>
+
+<h2 id="hooks">8. The plugin: commands, skills and hooks</h2>
+<table>
+<tr><th>Piece</th><th>What it does</th></tr>
+<tr><td>Commands</td><td><code>/e5-init</code>, <code>/e5-sync</code>, <code>/e5-feature</code>, <code>/e5-bugfix</code>, <code>/e5-update-knowledge-base</code>.</td></tr>
+<tr><td>Skills</td><td><code>e5-feature</code> and <code>e5-bugfix</code> run the staged flows. <code>e5-implement</code> runs an approved plan across repos with one worktree and one subagent each. <code>e5-correct</code> records a correction. <code>e5-update-kb</code> onboards a service, component or feature.</td></tr>
+<tr><td><code>SessionStart</code></td><td>Loads <code>knowledge/00-overview.md</code> and a freshness line.</td></tr>
+<tr><td><code>PreToolUse</code> (<code>Edit|Write|NotebookEdit</code>)</td><td><code>gate.py</code> blocks edits in a registered repo until the change set&rsquo;s <code>plan.md</code> has <code>approved: true</code>. It never blocks the knowledge base or change-set artifacts, and has an audited escape hatch.</td></tr>
+<tr><td><code>PreCompact</code></td><td>Carries the platform rules and the active change set through a compaction.</td></tr>
+</table>
+<p>Change sets live in <code>.e5/changesets/&lt;id&gt;/</code> (<code>ux.md</code>, spec and <code>plan.md</code>). Code changes are made in worktrees under <code>~/.e5/workspace</code>, created by <code>tools/workspace.py</code>, with one worktree per repo per change set and the recorded <code>release/vX.Y.Z</code> as base.</p>
+
+<h2 id="gates">9. Gates</h2>
+<p><code>./e5 check</code> runs these in order. Advisory gates describe the state of the estate, so they warn without failing the run.</p>
+<table>
+<tr><th>Gate</th><th>Checks</th><th>Blocking?</th></tr>
+<tr><td>plumbing</td><td>Every integration point the tools read is actually produced by something.</td><td>Yes</td></tr>
+<tr><td>injected-values</td><td>No fact is identified by a deploy-time value.</td><td>Yes</td></tr>
+<tr><td>catalog, routing</td><td>The component catalog and routing table are consistent.</td><td>Yes</td></tr>
+<tr><td>card-provenance</td><td>A card may not cite a commit the registry does not index.</td><td>Yes</td></tr>
+<tr><td>task-flows</td><td>Each authored hop is well formed, and the cited line really shows the hop at the indexed release (<code>evidence.py</code>).</td><td>Yes</td></tr>
+<tr><td>citations</td><td>Every <code>file:line</code> citation resolves. A drifted line is reported. <code>cite_relocate.py</code> moves one only if its text still appears exactly once in the same file.</td><td>Yes</td></tr>
+<tr><td>library-skew</td><td>Versions of a shared library across repos.</td><td>Advisory</td></tr>
+<tr><td>estate-drift</td><td>New, gone and changed subjects since the accepted snapshot.</td><td>Advisory</td></tr>
+<tr><td>card-patterns</td><td>Re-checks what disagreement cards assert, with semgrep.</td><td>Advisory</td></tr>
+<tr><td>unserved-rpcs</td><td>RPCs that are called but served by no indexed repo.</td><td>Advisory</td></tr>
+<tr><td>staleness</td><td>Indexed commit versus the deployed image tag in <code>graph/deployed.json</code>.</td><td>Advisory</td></tr>
+</table>
+
+<h2 id="creds">10. Credentials and safety</h2>
+<ul>
+<li>Lookup order: <code>$E5_GIT_CRED_FILE</code>, then <code>~/.e5/credentials.md</code> (an unfilled template is skipped), then a legacy <code>docs/git_credentails.md</code>.</li>
+<li><code>./e5 setup</code> creates the file from <code>templates/credentials.md</code> with owner-only permissions and never reads or prints a credential.</li>
+<li>Credentials are attached to the URL or header per request and never persisted. <code>/e5-init</code> audits every mirror origin for an embedded token.</li>
+<li>Checkouts under <code>platform/</code> are git-ignored, so nothing from them is ever committed to the harness.</li>
+</ul>
+
+<h2 id="tests">11. Tests</h2>
+<p>The suite is <code>pytest</code> over <code>tools/test_*.py</code> and <code>extract/test_extract.py</code>. Tests that need generated data skip until <code>graph/code-facts.jsonl</code> exists (<code>tools/conftest.py</code>), so a fresh clone is green and the same tests run for real after the first sync. Sync layout, credential lookup, the plugin surface and the distribution contents each have their own tests.</p>
+
+<h2 id="ext">12. Extending it</h2>
+<table>
+<tr><th>To add</th><th>Do this</th></tr>
+<tr><td>A service or component</td><td>Run <code>/e5-update-knowledge-base</code>. It writes only authored files, placed in the right folder and linked from the level above, and only after you approve the diff.</td></tr>
+<tr><td>A new integration style</td><td>Add a reviewed profile in <code>tools/profiles.py</code>. Do not patch an extractor to fall back silently.</td></tr>
+<tr><td>A new extractor</td><td>Add a body in <code>extract/declared/</code> and register it in <code>tools/extractors.py</code>.</td></tr>
+<tr><td>A correction</td><td>Record it with <code>/e5-update-knowledge-base</code> or <code>e5 contest new</code>. A contest marks a fact as disputed, by whom and what they said, without overwriting it.</td></tr>
+</table>
+
+<h2 id="gaps">Known gaps</h2>
+<div class="card warn"><b>Pins do not move on sync.</b> <code>registry.yaml</code> pins the indexed release. <code>/e5-sync</code> fetches new commits but keeps indexing the pin until a maintainer runs <code>tools/registry_update.py</code> and commits the result.</div>
+<ul>
+<li>The Java call graph is syntactic: it cannot follow a call through a type it cannot read from the declaration in the same file.</li>
+<li>Only pinned releases are indexed. Other branches and environments (dev, prod) are not.</li>
+<li>Findings the harness reports on the platform itself (unserved RPCs, library version skew) are advisory and reflect the estate, not your change.</li>
+</ul>
+</main>
+<footer>E5 Spec-Driven Harness &middot; Deep technical implementation</footer>
+</body></html>

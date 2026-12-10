@@ -28,19 +28,9 @@ STATE = KB / ".e5"
 UNLOCK = STATE / "unlock.json"
 AUDIT = STATE / "audit.log"
 
-def registry():
-    txt = (KB / "registry.yaml").read_text()
-    root = re.search(r'^workspace_root:\s*(\S+)', txt, re.M).group(1)
-    repos, cur, inr = [], None, False
-    for line in txt.splitlines():
-        if line.startswith("repos:"): inr = True; continue
-        if inr and re.match(r'^\w', line): inr = False
-        if not inr: continue
-        m = re.match(r'\s+-\s+id:\s*(\S+)', line)
-        if m: cur = {"id": m.group(1)}; repos.append(cur); continue
-        m = re.match(r'\s+(\w+):\s*(.*)$', line)
-        if m and cur is not None: cur[m.group(1)] = m.group(2).strip()
-    return root, repos
+def _repo_ids():
+    try: return set(re.findall(r'^\s+-\s+id:\s*(\S+)', (KB / "registry.yaml").read_text(), re.M))
+    except Exception: return set()
 
 def active_changeset():
     """An approved plan unlocks edits. Approval is explicit and written down."""
@@ -73,18 +63,17 @@ def main():
     if not tgt: return 0
     tgt = os.path.abspath(tgt)
 
-    # never gate the knowledge base or changeset artifacts
-    if tgt.startswith(str(KB)): return 0
-
-    try: root, repos = registry()
-    except Exception: return 0
-
+    # In scope: the platform checkouts (which live INSIDE the harness folder, under platform/)
+    # and the change-set worktrees. Everything else, including the rest of the harness, is not.
+    # (Until 2026-12-06 this returned early for any path under the harness folder, and read a
+    # `workspace_root` key the registry no longer has, so it never blocked anything.)
+    trees = os.path.abspath(os.environ.get("E5_TREES", os.path.join(Path.home(), ".e5", "worktrees")))
     hit = None
-    for r in repos:
-        p = os.path.abspath(os.path.join(root, r.get("path", "")))
-        if tgt.startswith(p + os.sep):
-            hit = r; break
-    if not hit: return 0                      # not a platform repo - not our business
+    for base in (os.path.join(str(KB), "platform"), trees):
+        if tgt.startswith(base + os.sep):
+            rel = tgt[len(base) + 1:].split(os.sep)
+            hit = {"id": next((x for x in rel if x in _repo_ids()), rel[0])}
+    if not hit: return 0                      # not platform code - not our business
 
     cs = active_changeset()
     if cs: return 0

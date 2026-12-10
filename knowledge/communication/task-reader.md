@@ -3,7 +3,7 @@ type: subsystem
 name: Task Reader
 repo: e5-task-reader
 repo_path: platform-whole-context/subsystem-workflow-interaction-support/e5-task-reader
-branch: release/v1.0.5
+branch: release/v1.0.6
 commit: 83a1aad
 language: java
 build: gradle

@@ -1,0 +1,45 @@
+# The library calls through which platform code sends to or listens on Kafka. Services write
+# very different code, but they all go through these. A new way of sending or listening is one
+# row here; the coverage gate (gates/channels.py) reports a repo that imports a Kafka
+# library and produced no site, which is how a missing row is noticed.
+#
+# topic_arg: which argument names the topic (0 = first, -1 = last, null = not an argument).
+java:
+  - {type: KafkaTemplate,             method: send,      role: produce, topic_arg: 0}
+  - {type: KafkaOutboundEndpoint,     method: send,      role: produce, topic_arg: -1}
+  - {type: OutboundEndpoint,          method: send,      role: produce, topic_arg: -1}
+  - {type: StreamsBuilder,            method: stream,    role: consume, topic_arg: 0}
+  - {type: KafkaAsyncInboundEndpoint, method: listen,    role: consume, topic_arg: -1}
+  - {type: AsyncInboundEndpoint,      method: listen,    role: consume, topic_arg: -1}
+  - {type: TaskProcessor,             method: routeTask, role: produce, topic_arg: null,
+     note: "task SDK: the topic is the task type's producer destination, read at run time"}
+  - {type: KafkaProducer,             method: send,      role: produce, topic_arg: 0}      # raw client: new ProducerRecord<>(topic, ..)
+  - {type: KafkaMessagePublisher,     method: publish,   role: produce, topic_arg: 0}      # non-rpa-worker-core's own wrapper
+java_annotations:
+  - {name: KafkaListener, role: consume, topic_attr: topics}
+python:
+  - {call: produce,        role: produce, topic_arg: 0}     # confluent_kafka Producer
+  - {call: send_and_wait,  role: produce, topic_arg: 0}     # aiokafka
+  - {call: subscribe,      role: consume, topic_arg: 0}     # confluent_kafka Consumer
+  - {call: KafkaConsumer,  role: consume, topic_arg: 0}     # kafka-python
+text:         # a shell command inside a pipeline script; group 1 is the topic
+  - {files: [groovy, sh], api: kafka-console-producer.sh, role: produce,
+     pattern: 'kafka-console-producer\S*[^\n]*--topic[ =]+(\S+)'}
+imports:      # a file importing one of these uses Kafka
+  java:   [org.apache.kafka, org.springframework.kafka, com.e5.common.utils.kafka]
+  python: [kafka, confluent_kafka, aiokafka]
+  text:   [kafka-console-producer, kafka-console-consumer]
+
+# Task identifiers. A task carries three: its type (the queue selector), its name (fbName /
+# taskName) and its command. A method SENDS a task when a constant reaches one of the `set`
+# calls, and HANDLES one when it compares a constant with one of the `get` calls (equals, ==,
+# switch). A value that is not a constant is recorded as `dynamic`.
+tasks:
+  set:
+    type:    [setTaskType, taskType, set_taskType]
+    name:    [setFbName, fbName, setTaskName, taskName, set_fbName, set_taskName]
+    command: [setCommand, command, set_command]
+  get:
+    type:    [getTaskType, get_taskType, taskType, task_type]
+    name:    [getFbName, getTaskName, getWFManagerTaskName, get_fbName, fbName, fb_name, taskName, task_name]
+    command: [getCommand, get_command, command]

@@ -147,6 +147,21 @@ def jfrog_available() -> dict:
     return {"jfrog_source": src, "present": c is not None,
             "note": "presence only; no value is read into any output or file"}
 
+def git_env() -> dict:
+    """Environment for a git subprocess that authenticates to github.com WITHOUT the token
+    being in the URL: an argument is visible to every user through `ps`, the environment is
+    not, and nothing is written to the mirror's config. Needs git 2.31+ (GIT_CONFIG_COUNT)."""
+    c = _creds()
+    if not c: return dict(os.environ)
+    import base64
+    basic = base64.b64encode(f"{c[0]}:{c[1]}".encode()).decode()
+    return {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_COUNT": "1",
+            "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader",
+            "GIT_CONFIG_VALUE_0": f"Authorization: Basic {basic}"}
+
+def plain_url(repo_full: str) -> str:
+    return f"https://github.com/{repo_full}.git"
+
 def authed_url(repo_full: str) -> str:
     """https URL with credentials inlined. NEVER log the return value.
 

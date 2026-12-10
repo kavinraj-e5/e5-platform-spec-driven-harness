@@ -4,8 +4,8 @@ name: e5_task
 owner: akst
 repo: e5-platform-core
 repo_path: platform-whole-context/platform-workflow-building/platform-core
-branch: release/v1.10.1
-commit: 377cd53d
+branch: release/v1.10.3
+commit: f482b85a
 schema: ${dbconfig.schemaName} (interpolated at query build time)
 ddl_source: Hibernate @Entity — no Flyway, no Liquibase, no committed DDL
 dequeue_sql_source: StateService-1.2.8.jar e5/stateservice/service/TaskProcessor.buildQuery
