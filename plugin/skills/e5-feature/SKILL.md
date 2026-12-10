@@ -159,8 +159,8 @@ message and write the same content to `design.md`:
   - UX leads; an HLD convenience never silently changes the UX
 
 Then ask with `AskUserQuestion`, header "UX + HLD", question **"Do you agree with this UX
-and HLD?"**. Give a short summary (UX in 3-5 lines, HLD in 3-5 lines, assumptions) in the
-`preview` of the first option. Options:
+and HLD?"**. First write a short summary in your message (UX in 3-5 lines, HLD in 3-5 lines,
+assumptions), then ask. Options carry only `label` and `description`; never set `preview` (the client rejects it). Options:
 - **"Yes - approve and move to blast radius"**
 - **"Change the UX"**: they type what to change under Other
 - **"Change the HLD"**: same
@@ -191,8 +191,8 @@ deployment impact.
 
 Anything the graph does not cover (for example, a step `kb_trace` marks `unresolved_calls`, or a csharp or yaml repo with no call graph),
 mark as **unverified** and say what would confirm it. Write `blast-radius.md`. Then ask with `AskUserQuestion`,
-header "Blast radius", question **"Do you agree with this blast radius?"**. Put the repo list
-and merge order in the first option's `preview`. Options: **"Yes - approve and move to LLD"**
+header "Blast radius", question **"Do you agree with this blast radius?"**. Write the repo list
+and merge order in your message before asking. Options carry only `label` and `description`; never set `preview` (the client rejects it). Options: **"Yes - approve and move to LLD"**
 and **"Change something"** (typed under Other). Move on only on the approve option.
 
 ## Stage 4: LLD (gate)
@@ -205,8 +205,8 @@ PIP template: `Status` / `Motivation` / `Interfaces Changes` / `Proposed Changes
 
 Write `lld.md` and `plan.md` (the per-repo task DAG) with `approved: false` in the
 frontmatter. The PreToolUse hook blocks every edit until it is `true`. Then ask with `AskUserQuestion`,
-header "LLD", question **"Do you approve this LLD?"**, with the per-repo summary in the first
-option's `preview`. Options: **"Yes - approve and start coding"** and **"Change something"**.
+header "LLD", question **"Do you approve this LLD?"**, after writing the per-repo summary in
+your message. Options carry only `label` and `description`; never set `preview` (the client rejects it). Options: **"Yes - approve and start coding"** and **"Change something"**.
 Only on the approve option, set `approved: true`.
 
 ## Stage 5: code

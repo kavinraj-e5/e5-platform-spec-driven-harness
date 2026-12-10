@@ -70,8 +70,8 @@ say what would.
 
 Use `superpowers:systematic-debugging` discipline. Do not propose a fix yet. Write
 `root-cause.md`. Then ask with `AskUserQuestion`,
-header "Root cause", question **"Do you agree with this root cause?"**, with the hypothesis
-and evidence in the first option's `preview`. Options: **"Yes - design the fix"** and
+header "Root cause", question **"Do you agree with this root cause?"**, after writing the hypothesis
+and evidence in your message. Options carry only `label` and `description`; never set `preview` (the client rejects it). Options: **"Yes - design the fix"** and
 **"No - change it"** (typed under Other). Move on only on the first option.
 
 ## Stage 4: fix design and blast radius (gate)
@@ -89,8 +89,8 @@ and evidence in the first option's `preview`. Options: **"Yes - design the fix"*
 - **Merge order**, and whether a data fix or migration is needed for rows already written.
 
 Write `fix-design.md`. Then ask with `AskUserQuestion`,
-header "Fix", question **"Do you agree with this fix and its blast radius?"**, summary in the
-first option's `preview`. Options: **"Yes - move to LLD"** and **"Change something"**.
+header "Fix", question **"Do you agree with this fix and its blast radius?"**, after writing the summary in
+your message. Options carry only `label` and `description`; never set `preview` (the client rejects it). Options: **"Yes - move to LLD"** and **"Change something"**.
 
 ## Stage 5: LLD (gate)
 
