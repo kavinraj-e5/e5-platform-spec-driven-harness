@@ -16,7 +16,7 @@ health: http /app/health
 calls: [platform-core, webhook-service, audit-service, neos]
 called_by: [external-partners, neos]
 provenance: code
-verified: 2026-10-04
+verified: 2026-12-16
 deployed_in_qa: v1.4.2
 deployment_lag: release/v1.5.0 available, v1.4.2 running
 prose_reviewed_at_commit: bb91723
@@ -27,6 +27,18 @@ prose_reviewed_at_commit: bb91723
 The **REST** front door for partner/EHR submissions — distinct from [interface](interface.md),
 which is the **GraphQL** front door for Neos/Automation Hub. The two do not talk to each other
 and share no schema.
+
+**Detailed pages (read the one the change touches):**
+
+| Page | Covers |
+|---|---|
+| [workflow-api-development-guide](workflow-api-development-guide.md) | layout, build, test rules, recipes for the common kinds of change |
+| [workflow-api-request-handling](workflow-api-request-handling.md) | filter chain, who may call what, rate limit, error mapping |
+| [workflow-api-submission-flow](workflow-api-submission-flow.md) | POST to 202 step by step, config merge, validation, transformation, platform hand-off |
+| [workflow-api-status-updates](workflow-api-status-updates.md) | updates from Kafka and HTTP, ordering, status actions, notifications, retry, dead-letter, audit |
+| [workflow-api-data-model](workflow-api-data-model.md) | the 16 tables, migration and repository conventions |
+| [workflow-api-files](workflow-api-files.md) | file upload and download |
+| [workflow-api-rest-api](workflow-api-rest-api.md) | the endpoint table and the three security gates |
 
 **Responsibility (what it owns):** Accepting a partner document/claim submission over HTTP,
 validating it against a JSON Schema, extracting and transforming it, persisting the task in
@@ -54,7 +66,7 @@ comments — there is no `.proto`, no gRPC dependency, no `ManagedChannel`. Its 
 - Actuator: `/actuator/{health,info,metrics,prometheus}` plus `/actuator/health/{liveness,readiness}`.
 
 **Outbound:**
-- HTTP POST → Platform GraphQL `SubmitWorkflow` mutation
+- HTTP POST → Platform GraphQL `StartWorkflow` mutation
   (`integration/platform/PlatformGraphQLClient.java:100-104`), OAuth2 `client_credentials` M2M
   (`PlatformOAuth2TokenService.java:61`), wrapped by Resilience4j in
   `ResilientPlatformClient.java:34-54`
@@ -67,7 +79,7 @@ comments — there is no `.proto`, no gRPC dependency, no `ManagedChannel`. Its 
   (`AwsSecretsManagerConfig.java:23`)
 - **No gRPC. No AKST virtual queues.**
 
-**Data owned:** **16 tables**, its own schema, Flyway `V1`–`V11`, Hibernate `ddl-auto: validate`.
+**Data owned:** **16 tables**, its own schema, Flyway `V1`–`V12`, Hibernate `ddl-auto: validate`.
 13 have JPA entities: `clients`, `category`, `workflows`, `workflow_client_configs`, `tasks`,
 `task_status_history`, `retry_config`, `retry_queue_entry`, `state_order_buffer`, `file_objects`,
 `file_download_log`, `partners`, `client_partner_relation`.

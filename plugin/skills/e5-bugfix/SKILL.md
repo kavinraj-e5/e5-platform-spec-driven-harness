@@ -80,7 +80,8 @@ and evidence in your message. Options carry only `label` and `description`; neve
   `knowledge/constitution/ownership.md`.
 - **UX check.** If the fix changes anything a user provides, gets back, sees as an error or
   configures, show the before and after explicitly and get it approved as UX. UX is a
-  first-class concern (constitution rule 5).
+  first-class concern (constitution rule 5). Check the changed part against
+  `knowledge/platform-thinking/capability-design-checklist.md` and show the lines that apply.
 - **Blast radius from the extracted graph:**
   - the server and every caller of a changed RPC (`kb_contract` -> `served_by`, `called_by`)
   - every consumer of a changed library, platform and customer repos (`kb_dependencies`)

@@ -30,7 +30,7 @@ A platform change serves those teams; name the team it is for.
 2. **All task traffic follows the transport task protocol v2:** one `TaskTransport` envelope (`command`, `taskInfo`, `metaInfo`), commands such as `TaskCreate`, `TaskPicked`, `TaskComplete`. Ground truth is the published `task-sdk-java` / `task-sdk-python` packages (source: `e5-task-sdk-java`), not any service's code. Read `contracts/transport-task-protocol-v2.md` before changing a task. Exception: `rpa-gateway` is pinned to v1.
 3. **AKST is a mutable prioritised queue** (priority + deadline); tasks are non-idempotent.
 4. **Roles before services.** Roles are defined by the protocol (Task Initiator, Router, Queue, Worker, Reader). Before adding a service, find the role that owns the work.
-5. **UX first.** UX means what the user provides, gets back and configures, including SDK configs and function-block contracts. UX and the high-level design are settled together, before code.
+5. **UX first.** UX means what the user provides, gets back and configures, including SDK configs and function-block contracts. UX and HLD are settled together, before code (`platform-thinking/`).
 6. **No shortcuts.** Never overload an enum or column to avoid a migration.
 7. **Hide platform mechanics** (GraphQL, gRPC, Kafka, SQL) from workflow and app teams.
 

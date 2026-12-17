@@ -8,12 +8,12 @@ endpoint_count: 10
 controller_count: 7
 preauthorize_count: 3
 provenance: code
-verified: 2026-10-02
+verified: 2026-12-16
 ---
 
 # Workflow API REST API
 
-Exposed by [workflow-api](workflow-api.md) at `release/v1.4.4` (`bb91723`) on
+Exposed by [workflow-api](workflow-api.md). Written at `release/v1.4.4` (`bb91723`) and re-checked at `release/v1.5.0` (`3ae06f0`) on 2026-12-16: the handlers, gates and line numbers are unchanged. Filter order, error mapping and who may call a new path are in [workflow-api-request-handling](workflow-api-request-handling.md). Served on
 port `8081` (`server.port`, `Dockerfile:45`, `deployment-configs/*:230-231`).
 
 **Exact count: 10 code-declared handler methods across 7 `@RestController` classes.** There are

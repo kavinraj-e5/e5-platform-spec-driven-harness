@@ -25,6 +25,7 @@ knowledge/
   contracts/                interfaces and message schemas, by name
   tables/                   database tables, by name
   constitution/             philosophy, ownership, glossary, status vocabulary: the full rules
+  platform-thinking/        vision, principles for designing a capability, consumers, the design checklist
   known-issues/             defects that a semgrep rule re-verifies at the current release
   runbooks/                 how to do recurring kinds of change
   in-flight/                designs NOT yet released. Never read as current behaviour.
@@ -39,6 +40,16 @@ knowledge/
 | L2 | `<system>/<area>/README.md`: one area and its members | `app-development/app-library/README.md` |
 | L3 | a component document | `subsystems/workflow-ops.md`, `subsystems/workflow-ops-grpc-api.md` |
 | L4 | extracted facts for a component: entry points, RPCs, calls, tables, dependencies | `kb_component("workflow-ops")` |
+
+For readers who know the C4 model, the levels map onto it. The layout was not renamed to
+C4 because the harness finds pages through its tools and the graph, not folder names.
+
+| C4 level | Here |
+|---|---|
+| Context (who uses the system) | L0, `context/`, `platform-thinking/consumers-and-responsibilities.md` |
+| Container (deployable units) | L1 and L2 |
+| Component | L3 |
+| Code | L4 |
 
 Cross-cutting material (flows, contracts, tables) is read by exact name, from a link in an
 L1-L3 document.

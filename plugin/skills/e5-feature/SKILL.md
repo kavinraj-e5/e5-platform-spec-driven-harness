@@ -149,6 +149,11 @@ message and write the same content to `design.md`:
     field, error and default with its `platform/...:line`
   - for library changes, the current SDK configs, config levels and function-block contracts
   - follow `knowledge/constitution/philosophy.md` rule 5 and the UX definition in the overview
+  - **platform thinking:** before drafting, read `knowledge/platform-thinking/principles.md`
+    and `current-conventions.md` (`kb_read`). Include the filled-in table from
+    `capability-design-checklist.md` under the heading "Platform thinking". A line that
+    fails means the UX changes. A line marked "owner decision" goes under Assumptions with
+    the options and your recommendation; do not choose for the owner
 - **HLD:** which system and service does what, and **why that one and not the others**,
   citing `knowledge/constitution/ownership.md`. Say whether a new service is needed (usually
   not: find the protocol role). High level only, no code.

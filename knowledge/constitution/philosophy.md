@@ -35,6 +35,7 @@ Before adding a service, ask which existing role the work belongs to.
 Define what the user provides, what they get back, and how they interact — *then* analyse
 which service owns the functionality. UX is a first-class concern for the platform, the SDK
 and every subsystem, not just the UI.
+The method and the checklist are in [platform-thinking](../platform-thinking/README.md).
 
 **6. No shortcuts. Even when it is harder, we do it cleanly.**
 Do not overload an existing enum or column to avoid a migration. Do not add a field to a
