@@ -38,3 +38,30 @@ def test_an_approved_plan_unlocks(tmp_path):
     assert _gate(kb, kb / "platform/subsystems/core/interface/src/A.java") == "deny"
     (cs / "plan.md").write_text("---\napproved: true\n---\n")
     assert _gate(kb, kb / "platform/subsystems/core/interface/src/A.java") == "allow"
+
+
+def _ship(kb: Path, command: str, cwd: Path) -> str:
+    r = subprocess.run([sys.executable, str(ROOT / "plugin/hooks/gate.py")], capture_output=True, text=True,
+                       input=json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(cwd)}),
+                       env={**os.environ, "E5_KB_ROOT": str(kb), "E5_TREES": str(kb / "trees")})
+    return json.loads(r.stdout)["hookSpecificOutput"]["permissionDecision"] if r.stdout.strip() else "allow"
+
+
+def test_a_change_set_is_not_pushed_until_qa_passed(tmp_path):
+    kb = _kb(tmp_path)
+    wt = kb / "trees/cs-1/interface"; wt.mkdir(parents=True)
+    cs = kb / ".e5/changesets/cs-1"; cs.mkdir(parents=True)
+    assert _ship(kb, "git push origin feat/x", wt) == "deny"
+    assert _ship(kb, "gh pr create --fill", wt) == "deny"
+    assert _ship(kb, f"git -C {wt} push", tmp_path) == "deny"          # named in the command, not the cwd
+    (cs / "qa.md").write_text("---\nstatus: in-progress\n---\n")
+    assert _ship(kb, "git push", wt) == "deny"
+    (cs / "qa.md").write_text("---\nstatus: passed\n---\n")
+    assert _ship(kb, "git push", wt) == "allow"
+
+
+def test_the_ship_gate_leaves_everything_else_alone(tmp_path):
+    kb = _kb(tmp_path)
+    wt = kb / "trees/cs-1/interface"; wt.mkdir(parents=True)
+    assert _ship(kb, "git status && ./gradlew test", wt) == "allow"     # not a push
+    assert _ship(kb, "git push origin redesign", kb) == "allow"         # the harness repo itself

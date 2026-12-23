@@ -10,8 +10,13 @@ The platform overview (`knowledge/00-overview.md`) is already in context from se
 If it is not, call `kb_overview` first.
 
 Work the stages in order. Each gate needs an explicit yes from the user. Artifacts go in
-`.e5/changesets/<id>/`. If `/e5-bugfix` is run again on an existing change set, resume at
-the earliest gate that is not approved.
+`.e5/changesets/<id>/`.
+
+What you already know from an earlier conversation, a memory, another session or files left
+in a change set is knowledge, not progress: it never lets you skip a stage or a question, or
+treat something as approved. Do every stage in front of the user. If a change set for this
+bug already exists, ask whether to start a new one or resume it; on resume, show each
+stage's state and continue at the earliest one the user has not approved in its file.
 
 **Never guess.** Every claim must come from a document (`kb_read`), an extracted fact
 (`kb_component`, `kb_flow`, `kb_contract`, `kb_dependencies`, `kb_trace`), or code you read
@@ -89,6 +94,12 @@ and evidence in your message. Options carry only `label` and `description`; neve
   **unverified**.
 - **Merge order**, and whether a data fix or migration is needed for rows already written.
 
+**Test cases, before the gate.** Invoke the internal **`e5-qa`** skill in mode `design` with
+the bug as reported and the expected behaviour (not the fix design): the reproduction case
+first, then the same defect by other routes, the neighbouring inputs and states, and every
+behaviour the fix must not change. Show the case count, the "Not covered" list and any
+question it raised; a functional question is answered before the gate.
+
 Write `fix-design.md`. Then ask with `AskUserQuestion`,
 header "Fix", question **"Do you agree with this fix and its blast radius?"**, after writing the summary in
 your message. Options carry only `label` and `description`; never set `preview` (the client rejects it). Options: **"Yes - move to LLD"** and **"Change something"**.
@@ -107,8 +118,10 @@ option, set `approved: true`.
 Invoke the internal **`e5-implement`** skill. **The failing reproduction test is written
 first**, and it must fail for the stated root cause before the fix is written.
 
-## Stage 7: verify, then check the knowledge base
+## Stage 7: QA, verify, then check the knowledge base
 
+- Invoke **`e5-qa`**: mode `repo` for each changed repo, then mode `feature`. The stage ends
+  when the user accepts the QA result and `./e5 qa check <id>` exits 0.
 - The reproduction test passes, and so do the existing suites. For task routing changes run
   `python3 tools/check_routing.py`; for protos, `buf breaking`.
 - If anything the knowledge base told you was wrong, invoke the internal **`e5-correct`**

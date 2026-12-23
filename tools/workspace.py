@@ -206,7 +206,13 @@ def cs_status(changeset: str | None = None) -> dict:
             try: meta = json.loads((cs / "changeset.json").read_text())
             except Exception: pass
         trees = sorted(p.name for p in (TREES / cs.name).iterdir()) if (TREES / cs.name).is_dir() else []
-        out.append({"changeset": cs.name, "approved": approved,
+        gates = {}
+        for f in ("functional-story.md", "design.md", "blast-radius.md", "plan.md"):
+            if (cs / f).is_file():
+                gates[f] = bool(re.search(r'^approved:\s*true\s*$', (cs / f).read_text(), re.M | re.I))
+        if (cs / "qa.md").is_file():
+            gates["qa.md"] = bool(re.search(r'^status:\s*passed\s*$', (cs / "qa.md").read_text(), re.M | re.I))
+        out.append({"changeset": cs.name, "approved": approved, "gates": gates, "intent": meta.get("intent"),
                     "artifacts": sorted(p.name for p in cs.iterdir()),
                     "merge_order": meta.get("merge_order"), "worktrees": trees})
     return {"changesets": out}

@@ -28,6 +28,8 @@ Internal - called by the skills and by sync, listed for maintainers:
   e5 probe --repo ID          classify a new repo; propose a profile (update-knowledge-base)
   e5 extract | codegraph | layers   the extractors (run by sync)
   e5 workspace ...            change sets and git worktrees (e5-implement)
+  e5 qa run CS REPO [--baseline] | status CS | check CS
+                              run a repo's test suite for a change set; may it ship (e5-qa)
   e5 contest new|list|show    record a correction (e5-correct)
   e5 unlock --reason "..." | e5 lock    audited override of the edit gate
   e5 fresh                    which release each repo is indexed at
@@ -148,6 +150,7 @@ def main(argv):
     if cmd == "extract":
         return subprocess.call([sys.executable, "-m", "extract.cli", *rest], cwd=str(KB))
     if cmd == "workspace": return sh(str(T / "workspace.py"), *rest)
+    if cmd == "qa":        return sh(str(T / "qa.py"), *rest)
     if cmd == "contest":   return sh(str(T / "contest.py"), *rest)
     if cmd == "serve":     return sh(str(T / "mcp_server.py"), *rest)
     if cmd == "fresh":

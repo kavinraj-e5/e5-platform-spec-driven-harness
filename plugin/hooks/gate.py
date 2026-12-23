@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""PreToolUse: block edits inside a registered platform repo without an approved plan.
+"""PreToolUse: block edits inside a registered platform repo without an approved plan,
+and block pushing a change set that has not passed QA.
 
 This is what makes "understand before you code" real rather than advisory.
 
@@ -56,9 +57,33 @@ def deny(msg):
         "permissionDecisionReason": msg}}))
     return 0
 
+_SHIP = re.compile(r"\bgh\s+pr\s+create\b|\bgit\b[^|;&]*\bpush\b")
+
+def ship_gate(payload):
+    """Bash: a change set's worktree is not pushed, and no PR is opened from it, until its
+    qa.md says `status: passed` (written by e5-qa only after the user accepts the QA result).
+    ponytail: matches the command text and the working directory only; a push scripted from
+    outside the worktree is not seen. The audited unlock still applies."""
+    cmd = (payload.get("tool_input") or {}).get("command") or ""
+    if not _SHIP.search(cmd): return 0
+    trees = os.path.abspath(os.environ.get("E5_TREES", os.path.join(Path.home(), ".e5", "worktrees")))
+    where = os.path.abspath(payload.get("cwd") or os.getcwd()) + os.sep + " " + cmd
+    m = re.search(re.escape(trees + os.sep) + r"([^/\s\"']+)", where)
+    if not m: return 0                        # not a change-set worktree
+    cs = m.group(1)
+    qa = STATE / "changesets" / cs / "qa.md"
+    if qa.is_file() and re.search(r"^status:\s*passed\s*$", qa.read_text(), re.M | re.I): return 0
+    if unlocked(): return 0
+    return deny(
+        f"Push blocked: change set '{cs}' has not passed QA.\n\n"
+        f"Run `./e5 qa status {cs}` to see what is open. The e5-qa skill sets `status: passed` in "
+        f".e5/changesets/{cs}/qa.md only after the user accepts the QA result.\n"
+        f"  e5 unlock --reason \"...\"   audited override (logged)\n")
+
 def main():
     try: payload = json.load(sys.stdin)
     except Exception: return 0
+    if payload.get("tool_name") == "Bash": return ship_gate(payload)
     tgt = (payload.get("tool_input") or {}).get("file_path")
     if not tgt: return 0
     tgt = os.path.abspath(tgt)

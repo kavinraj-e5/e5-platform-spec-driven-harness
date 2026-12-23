@@ -304,6 +304,7 @@ SHELL_ONLY = {
     "codegraph", "layers", "extract",                          # extractors run by sync
     "checkouts",                  # platform/ checkouts: a step of `sync all` (/e5-sync)
     "workspace", "contest", "serve",                           # e5-implement, e5-correct, MCP
+    "qa",                         # called by the internal e5-qa skill (QA stage of feature/bugfix)
     "unlock", "lock", "check", "fresh",                        # audited / maintenance
     "setup", "update",            # run in a shell BEFORE/AROUND Claude Code: setup installs the
                                   # plugin itself, update replaces it (INSTALL.md)

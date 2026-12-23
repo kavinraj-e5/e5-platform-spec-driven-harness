@@ -1,7 +1,7 @@
 ---
 name: e5-implement
 user-invocable: false
-description: Internal (invoked by e5-feature at Stage 5). Use when executing an approved E5 platform plan across multiple repos with isolated worktrees and per-repo subagents. Normally invoked by e5-feature at Stage 5 rather than chosen by the user; requires an approved plan and the PreToolUse gate enforces that.
+description: Internal (invoked by e5-feature at its code stage). Use when executing an approved E5 platform plan across multiple repos with isolated worktrees and per-repo subagents. Normally invoked by e5-feature at its code stage rather than chosen by the user; requires an approved plan and the PreToolUse gate enforces that.
 ---
 
 # E5 multi-repo implementation
@@ -14,8 +14,15 @@ Requires an approved plan (`approved: true`). The PreToolUse gate enforces this.
 e5 workspace add <changeset> <repo>     # bare-mirror cache + git worktree
 ```
 
+Before the first edit in a repo, run `./e5 qa run <changeset> <repo> --baseline`.
+
 Dispatch **one subagent per repository**. Give it: the spec section for that repo, the service
-card, and the worktree path. Require a bounded report back — a diff summary and test results,
+card, the worktree path, and only the **level 1** cases from `test-cases.md` that the LLD assigns
+to that repo. The level 2 to 5 cases stay with `e5-qa`: code written without seeing them is
+tested by them, not fitted to them.
+Tell it to run tests with `./e5 qa run <changeset> <repo>` (never a guessed build command),
+and that each new test must fail on the baseline. When it reports done, invoke **`e5-qa`**
+mode `repo` for that repo; the repo is finished only when that passes. Require a bounded report back — a diff summary and test results,
 never file dumps. This is the single largest token lever in the design; the orchestrator must
 never hold five repos at once.
 
@@ -25,6 +32,8 @@ Contract owner → stub regeneration → consumers. Getting this wrong means a c
 against a proto that has not shipped.
 
 ## Before each PR
+
+- `./e5 qa check <changeset>` exits 0 (the push is blocked until it does)
 
 - `python3 tools/check_routing.py` if a task type changed — it compares both switches
 - `buf breaking --against '.git#branch=release/vX.Y.Z'` for proto changes

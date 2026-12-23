@@ -26,6 +26,7 @@ knowledge/
   tables/                   database tables, by name
   constitution/             philosophy, ownership, glossary, status vocabulary: the full rules
   platform-thinking/        vision, principles for designing a capability, consumers, the design checklist
+  quality/                  how a change is tested: the levels, deriving cases from story/UX/HLD, the tooling
   known-issues/             defects that a semgrep rule re-verifies at the current release
   runbooks/                 how to do recurring kinds of change
   in-flight/                designs NOT yet released. Never read as current behaviour.

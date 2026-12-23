@@ -1,7 +1,7 @@
 ---
 name: e5-correct
 user-invocable: false
-description: Internal (invoked by e5-feature at Stage 7). Use when the user says the harness got something about the E5 platform wrong, or when an answer carries risk signals suggesting it may be wrong. Records the correction so the same mistake is not repeated for the next person. Also use when the user asks how to correct or teach the knowledge base.
+description: Internal (invoked by e5-feature at its last stage). Use when the user says the harness got something about the E5 platform wrong, or when an answer carries risk signals suggesting it may be wrong. Records the correction so the same mistake is not repeated for the next person. Also use when the user asks how to correct or teach the knowledge base.
 ---
 
 # Correcting the knowledge base

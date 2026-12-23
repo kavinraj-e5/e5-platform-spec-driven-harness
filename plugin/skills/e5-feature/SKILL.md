@@ -9,8 +9,38 @@ The platform overview (`knowledge/00-overview.md`) is already in context from se
 If it is not, call `kb_overview` first.
 
 Work the stages in order. Each gate needs an explicit yes from the user. Artifacts go in
-`.e5/changesets/<id>/`. If `/e5-feature` is run again on an existing change set, resume at
-the earliest gate that is not approved.
+`.e5/changesets/<id>/`.
+
+## Every run does every stage, in front of the user
+
+What you already know, from an earlier conversation, a memory, another session, or files
+left in a change set, is **knowledge, not progress**. Use it to ask better questions and
+to read faster. It never lets you skip a stage, skip a question, or treat something as
+answered or approved.
+
+- **A stage is done only when its file in this change set says so.** Each gate file starts
+  with frontmatter `approved: false` and is set to `approved: true` only on the user's yes
+  at that gate, in this run: `functional-story.md`, `design.md`, `blast-radius.md`,
+  `plan.md` (and `status: passed` in `qa.md`). `questions.md` is done when every blocking
+  functional question has an answer with who gave it and the date.
+- **Nothing remembered counts as an answer.** An answer you recall, or find in another
+  change set, is offered to the user as a suggestion on that question; they confirm or
+  change it. Do not fill it in.
+- **Show the work of every stage.** Even when you already know the result, write the stage's
+  output in your message and its file, and ask its gate. Never say a stage was "already
+  covered".
+
+**Starting.** Run `./e5 workspace status`. If a change set exists whose intent matches this
+request, do not continue it silently. Ask with `AskUserQuestion`, header "Change set",
+question **"A change set for this already exists (<id>, last stage approved: <stage>).
+Start a new one or resume it?"**. Options: **"Start a new one"** (a new id; the old one is
+left untouched and may be read as knowledge) and **"Resume <id>"**.
+
+**Resuming.** Show the user a table of every stage with its file and whether it is
+approved (`./e5 workspace status <id>` gives the flags). Continue at the earliest stage that
+is not approved, and do that stage in full: a file that exists without `approved: true` is
+a draft to be redone or confirmed with the user, not a finished stage. Never rename, move
+or overwrite another run's files; write your own.
 
 **Never guess.** Every claim about the platform must come from a document you read
 (`kb_read`) or an extracted fact (`kb_component`, `kb_flow`, `kb_contract`,
@@ -21,8 +51,8 @@ the earliest gate that is not approved.
 **Every question is asked with the `AskUserQuestion` tool**: the user picks an option, and
 can always type their own answer under "Other". **One question per call, then wait for the
 answer.** Never put questions in plain text, never ask several at once, and never answer
-your own question. Anything else you need goes into the UX + HLD proposal as an assumption
-the user can correct. The dialog may be all the user sees, so make each question stand on
+your own question. Every question about the capability goes into `questions.md` (Stage 2);
+nothing is settled by assumption that a user would feel. The dialog may be all the user sees, so make each question stand on
 its own.
 
 ## Stage 0: intake (exactly two questions, one at a time)
@@ -129,52 +159,113 @@ Record every file you read, with the line ranges, under **Code read** in `design
 resume, that list tells you what was read before; check it against the rules above, since
 the lines themselves may no longer be in context.
 
-Do not message the user during this stage; go straight to Stage 2.
+Do not message the user during this stage; go straight to Stage 2 (questions).
 
-## Stage 2: UX + HLD (one gate)
+## Stage 2: questions (no gate; nothing is designed yet)
 
-UX and HLD are designed together, because each changes the other. Present them in ONE
-message and write the same content to `design.md`:
+The platform is a techno-functional product. Its UX is not decided by the developer alone,
+so the questions come **before** any design. Do not draft the UX or the HLD in this stage.
 
-- **Today:** how it works now, in a few lines. Each line cites the code you read
-  (`platform/...:line`). A line you can only source from a knowledge page goes under
-  Assumptions, marked "from <page>, not checked in code".
+1. From the story and what you read in Stage 1, list every question that must be answered
+   before the capability can be described. Use `knowledge/platform-thinking/principles.md`,
+   `capability-design-checklist.md`, `consumers-and-responsibilities.md` and
+   `knowledge/constitution/philosophy.md` (`kb_read`): each rule and each platform constraint
+   you found in the code is a prompt for a question.
+2. Invoke the internal **`e5-qa`** skill in mode `story`. It derives the story cases from
+   the story alone and returns the questions those cases raise.
+3. Write **all** questions, yours and QA's, into one file, `questions.md`, in two sections:
+   - **Functional:** what the capability does for its users, who may use it, a limit a user
+     feels, what counts as a business outcome, what a user is told
+   - **Technical:** a fact about the platform, a constraint, or a choice in how it is built
+
+   Sort by kind, not by who should answer: the team decides who answers what. Each question
+   has: the question in the user's terms, why it is a question (the story line, `philosophy
+   <n>`, `principle <n>`, or the constraint with its `file:line`), the options, your
+   recommendation, and an empty **Answer** column (answer, who, date). Put the questions that
+   block the story first in each section.
+4. Tell the user the file is ready and how many questions each section has. Then ask with
+   `AskUserQuestion`, header "Questions", question **"How do you want to answer the
+   questions in questions.md?"**. Options: **"I answered them in the file"**, **"Ask me one
+   by one here"**, **"Not yet - the team is answering"** (stop here; resume when asked).
+   - One by one: one `AskUserQuestion` per question, functional first, each with the option
+     **"Leave open for the team"**. Write each answer into the file.
+   - Never fill an Answer yourself, and never treat your recommendation as an answer. A
+     technical question you can settle by reading code is not a question: read the code and
+     record the finding with its `file:line` under "Found in the code".
+5. A functional question left open blocks Stage 3. A technical question left open is
+   carried into Stage 4 as an assumption.
+
+## Stage 3: functional story + UX (gate, approved by the team)
+
+Write `functional-story.md`. It is the story with every answer worked in, readable by a
+product owner with no knowledge of the code:
+
+- **Story:** the user's request, in their words.
+- **Who uses it and what each is trying to get done.**
+- **What the capability does**, case by case, in the users' terms, with every answer from
+  `questions.md` applied and marked with its question number.
+- **UX**, per case: what the user provides, what they get back, the errors, the limits, the
+  defaults. Show the current UX first, from the code you read (`platform/...:line`). Follow
+  `knowledge/constitution/philosophy.md` rule 5.
+- **Platform thinking:** the filled-in table from `capability-design-checklist.md`. A line
+  that fails means the UX changes. A line you cannot settle becomes a new question in
+  `questions.md`; it is not decided here.
+- **Not in this version**, and **Assumptions** (each with its source or marked "assumed").
+- **Approvals:** a table with a row for product, development and QA: name, date, decision.
+
+No service names, tables, classes or mechanisms in this file, except in the "current UX"
+citations.
+
+**Test cases, before the gate.** Invoke **`e5-qa`** in mode `design`. It works **only**
+from `functional-story.md` (the story and the UX). It is not given the HLD, the code or any
+technical note, and no HLD exists yet. It returns the case list and any further questions.
+Add those questions to `questions.md` and get them answered as in Stage 2; update the
+functional story; let QA complete the cases. Repeat until no functional question is open.
+
+Then ask with `AskUserQuestion`, header "Functional story", question **"Does the team
+approve this functional story, UX and test case list?"**. First write a short summary in
+your message: the capability in 3-5 lines, the UX in 3-5 lines, the case count per level,
+"Not covered", and who still has to approve. Options carry only `label` and `description`;
+never set `preview`. Options:
+- **"Yes - approved by the team"**: fill the Approvals table from what the user says
+- **"Change the story or UX"**: they type what to change under Other; run `e5-qa` mode
+  `design` again for the changed part and ask again
+- **"Waiting for an approver"**: stop; resume when asked
+
+Move on **only** on the first option.
+
+## Stage 4: HLD and the remaining UX (gate)
+
+Now design. Write `design.md`:
+
+- **Today:** how it works now, each line citing the code you read (`platform/...:line`). A
+  line you can only source from a knowledge page goes under Assumptions, marked "from
+  <page>, not checked in code".
 - **Code read:** the files and line ranges from Stage 1 step 7.
-- **What changes:** the goal and who it is for, in the user's terms.
-- **Assumptions:** anything you had to assume, each one line, each with its source or
-  marked "assumed". This is where open questions go. Do not ask them as separate questions.
-- **UX**, per case:
-  - what the user provides, what they get back, the errors and the configs
-  - **show the current UX first**, from the schema, config and handler code you read, each
-    field, error and default with its `platform/...:line`
-  - for library changes, the current SDK configs, config levels and function-block contracts
-  - follow `knowledge/constitution/philosophy.md` rule 5 and the UX definition in the overview
-  - **platform thinking:** before drafting, read `knowledge/platform-thinking/principles.md`
-    and `current-conventions.md` (`kb_read`). Include the filled-in table from
-    `capability-design-checklist.md` under the heading "Platform thinking". A line that
-    fails means the UX changes. A line marked "owner decision" goes under Assumptions with
-    the options and your recommendation; do not choose for the owner
 - **HLD:** which system and service does what, and **why that one and not the others**,
   citing `knowledge/constitution/ownership.md`. Say whether a new service is needed (usually
   not: find the protocol role). High level only, no code.
-- **Drafting order:**
-  - draft the UX first, then the HLD that serves it
-  - if the HLD forces a UX change, show that change explicitly
-  - if the user changes the UX, redo the HLD
-  - UX leads; an HLD convenience never silently changes the UX
+- **Remaining UX:** anything a user will see that the functional story did not cover and
+  the design brings with it: a new setting, an operator's step, a deployment value, a
+  behaviour under load or with several instances. Before drafting, read
+  `knowledge/platform-thinking/current-conventions.md`.
+- **Technical questions** still open from `questions.md`, each with the option taken and why.
+- **Technical cases:** the cases the design itself raises (each arrow between services and
+  each dependency: slow, down, answers twice; several instances; roll-back). These are the
+  developer's, written here and implemented in the LLD. They are **not** given to the QA
+  case-design agent and never change a functional case.
 
-Then ask with `AskUserQuestion`, header "UX + HLD", question **"Do you agree with this UX
-and HLD?"**. First write a short summary in your message (UX in 3-5 lines, HLD in 3-5 lines,
-assumptions), then ask. Options carry only `label` and `description`; never set `preview` (the client rejects it). Options:
-- **"Yes - approve and move to blast radius"**
-- **"Change the UX"**: they type what to change under Other
-- **"Change the HLD"**: same
-- **"Change an assumption"**: same
+**The functional story leads.** If the HLD cannot deliver a line of the approved functional
+story or UX, do not bend the UX quietly: stop, show the conflict, and return to Stage 3. If
+the remaining UX adds something a user will feel, it goes back to `functional-story.md` and
+through `e5-qa` mode `design` for that part before this gate.
 
-- If the user asks for changes, revise both sections and ask the same question again.
-- Move to Stage 3 **only** on an explicit yes.
+Then ask with `AskUserQuestion`, header "HLD", question **"Do you agree with this HLD and
+the remaining UX?"**, after a short summary (HLD in 3-5 lines, remaining UX, assumptions).
+Options: **"Yes - approve and move to blast radius"**, **"Change the HLD"**, **"Change the
+remaining UX"**, **"Change an assumption"** (typed under Other). Move on only on the first.
 
-## Stage 3: blast radius (gate)
+## Stage 5: blast radius (gate)
 
 List every repo that changes and every consumer that must be checked. Build the list by
 **following the extracted graph, not by guessing**:
@@ -200,9 +291,11 @@ header "Blast radius", question **"Do you agree with this blast radius?"**. Writ
 and merge order in your message before asking. Options carry only `label` and `description`; never set `preview` (the client rejects it). Options: **"Yes - approve and move to LLD"**
 and **"Change something"** (typed under Other). Move on only on the approve option.
 
-## Stage 4: LLD (gate)
+## Stage 6: LLD (gate)
 
-Per repo: the classes and methods, proto, schema and migrations, and tests. Name each
+Per repo: the classes and methods, proto, schema and migrations, and tests. The tests are
+the cases in `test-cases.md` and the technical cases in `design.md`: for each repo, list the
+case IDs it implements and at which level, and say where a case has no existing test to extend. Name each
 method that changes from `kb_trace` and read it in `platform/<system>/<repo>` (the indexed
 release) before writing its change. Use the team's
 PIP template: `Status` / `Motivation` / `Interfaces Changes` / `Proposed Changes` /
@@ -214,12 +307,23 @@ header "LLD", question **"Do you approve this LLD?"**, after writing the per-rep
 your message. Options carry only `label` and `description`; never set `preview` (the client rejects it). Options: **"Yes - approve and start coding"** and **"Change something"**.
 Only on the approve option, set `approved: true`.
 
-## Stage 5: code
+## Stage 7: code
 
 Invoke the internal **`e5-implement`** skill: one worktree per repo from the bare mirrors,
-TDD, and merge order.
+TDD, and merge order. A repo is finished only when **`e5-qa`** mode `repo` has passed for it
+(its own suite against the baseline, then the repo in a container).
 
-## Stage 6: verify and ship
+## Stage 8: QA (gate)
+
+When every repo is finished, invoke **`e5-qa`** mode `feature`: the changed repos together,
+the whole feature, regression, and the defect loop. A defect returns to the code stage only after
+the user approves the proposed fix; a flaw in the functional story or UX returns to Stage 3,
+a flaw in the HLD to Stage 4. The stage ends when the
+user accepts the QA result and `./e5 qa check <id>` exits 0.
+
+## Stage 9: verify and ship
+
+- `./e5 qa check <id>` exits 0. Pushing from the change set's worktrees is blocked until it does
 
 - `python3 tools/check_routing.py` if a task type changed
 - `python3 tools/scan.py <worktree>` per changed repo: secrets, Dockerfile, Kubernetes and the
@@ -228,7 +332,7 @@ TDD, and merge order.
 - `atlas migrate lint` for migrations
 - coordinated PRs, in merge order
 
-## Stage 7: was the knowledge base right?
+## Stage 10: was the knowledge base right?
 
 If anything you read turned out wrong, invoke the internal **`e5-correct`** skill before you
 finish.

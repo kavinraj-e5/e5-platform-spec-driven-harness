@@ -108,7 +108,8 @@ def sync(rows: list[dict]) -> int:
             print(f"  {rid:32} SKIP  not mirrored (run the mirror step first)"); fails += 1; continue
         ref = f"refs/heads/{br}"
         if _git("-C", str(m), "rev-parse", "--verify", "--quiet", ref).returncode:
-            print(f"  {rid:32} FAIL  {br} is not in the mirror"); fails += 1; continue
+            print(f"  {rid:32} FAIL  {br} is not in the mirror (the pinned branch was deleted or renamed "
+                  f"upstream; see the newest with: python3 tools/registry_update.py, then --apply)"); fails += 1; continue
         if st == "dirty":
             print(f"  {rid:32} DIRTY {rel} has local edits - left as it is"); continue
         if st == "ok":
