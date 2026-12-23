@@ -21,7 +21,7 @@ answered or approved.
 - **A stage is done only when its file in this change set says so.** Each gate file starts
   with frontmatter `approved: false` and is set to `approved: true` only on the user's yes
   at that gate, in this run: `functional-story.md`, `design.md`, `blast-radius.md`,
-  `plan.md` (and `status: passed` in `qa.md`). `questions.md` is done when every blocking
+  `plan.md`. `questions.md` is done when every blocking
   functional question has an answer with who gave it and the date.
 - **Nothing remembered counts as an answer.** An answer you recall, or find in another
   change set, is offered to the user as a suggestion on that question; they confirm or
@@ -179,9 +179,7 @@ so the questions come **before** any design. Do not draft the UX or the HLD in t
    `capability-design-checklist.md`, `consumers-and-responsibilities.md` and
    `knowledge/constitution/philosophy.md` (`kb_read`): each rule and each platform constraint
    you found in the code is a prompt for a question.
-2. **QA is not asked here.** A bare story is too thin to test: every case comes back as
-   "the story does not say" and floods the list. QA reads the drafted functional story +
-   UX in Stage 3, before its gate, and raises its questions there.
+2. Only functional and technical questions are asked. There is no QA step here.
 3. Write **all** questions into one file, `questions.md`, in two sections:
    - **Functional:** what the capability does for its users, who may use it, a limit a user
      feels, what counts as a business outcome, what a user is told
@@ -221,29 +219,19 @@ product owner with no knowledge of the code:
   that fails means the UX changes. A line you cannot settle becomes a new question in
   `questions.md`; it is not decided here.
 - **Not in this version**, and **Assumptions** (each with its source or marked "assumed").
-- **Approvals:** a table with a row for product, development and QA: name, date, decision.
+- **Approvals:** a table with a row for product and development: name, date, decision.
 
 No service names, tables, classes or mechanisms in this file, except in the "current UX"
 citations.
 
-**Test cases, before the gate.** Show the drafted UX in your message first (in full, per
-case), so the user sees what QA is about to read. Then invoke **`e5-qa`** in mode `design`.
-It works **only** from `functional-story.md` (the story and the UX). It is not given the HLD, the code or any
-technical note, and no HLD exists yet. It returns the case list and the gaps it found: a case
-the functional story gives no expected result for. Only those are QA's questions. Add them
-to `questions.md` under a heading "Raised by QA on the functional story" and get them answered as in Stage 2; update the
-functional story; let QA complete the cases. Repeat until no functional question is open.
-
 Then ask with `AskUserQuestion`, header "Functional story", question **"Does the team
-approve this functional story, UX and test case list?"**. First write in your message:
+approve this functional story and UX?"**. First write in your message:
 the capability in 3-5 lines; **the UX in full, per case** (what the user provides, what they
-get back, the errors, the limits, the defaults), exactly as in the file; the case count per
-level and "Not covered"; who still has to approve; and the absolute paths of
-`functional-story.md` and `test-cases.md`. Options carry only `label` and `description`;
+get back, the errors, the limits, the defaults), exactly as in the file; who still has to approve; and the absolute path of
+`functional-story.md`. Options carry only `label` and `description`;
 never set `preview`. Options:
 - **"Yes - approved by the team"**: fill the Approvals table from what the user says
-- **"Change the story or UX"**: they type what to change under Other; run `e5-qa` mode
-  `design` again for the changed part and ask again
+- **"Change the story or UX"**: they type what to change under Other; change it and ask again
 - **"Waiting for an approver"**: stop; resume when asked
 
 Move on **only** on an explicit yes (the first option).
@@ -266,13 +254,12 @@ Now design. Write `design.md`:
 - **Technical questions** still open from `questions.md`, each with the option taken and why.
 - **Technical cases:** the cases the design itself raises (each arrow between services and
   each dependency: slow, down, answers twice; several instances; roll-back). These are the
-  developer's, written here and implemented in the LLD. They are **not** given to the QA
-  case-design agent and never change a functional case.
+  developer's, written here and implemented as tests in the LLD.
 
 **The functional story leads.** If the HLD cannot deliver a line of the approved functional
 story or UX, do not bend the UX quietly: stop, show the conflict, and return to Stage 3. If
 the remaining UX adds something a user will feel, it goes back to `functional-story.md` and
-through `e5-qa` mode `design` for that part before this gate.
+its gate before this one.
 
 Then ask with `AskUserQuestion`, header "HLD", question **"Do you agree with this HLD and
 the remaining UX?"**, after writing in your message **the HLD in full** (the table of which service does what
@@ -309,9 +296,9 @@ and **"Change something"** (typed under Other). Move on only on the approve opti
 
 ## Stage 6: LLD (gate)
 
-Per repo: the classes and methods, proto, schema and migrations, and tests. The tests are
-the cases in `test-cases.md` and the technical cases in `design.md`: for each repo, list the
-case IDs it implements and at which level, and say where a case has no existing test to extend. Name each
+Per repo: the classes and methods, proto, schema and migrations, and tests. The tests cover
+every UX case, error, limit and default in `functional-story.md` and the technical cases in
+`design.md`: for each repo, list which of those it tests, and say where there is no existing test to extend. Name each
 method that changes from `kb_trace` and read it in `platform/<system>/<repo>` (the indexed
 release) before writing its change. Use the team's
 PIP template: `Status` / `Motivation` / `Interfaces Changes` / `Proposed Changes` /
@@ -326,20 +313,18 @@ Only on the approve option, set `approved: true`.
 ## Stage 7: code
 
 Invoke the internal **`e5-implement`** skill: one worktree per repo from the bare mirrors,
-TDD, and merge order. A repo is finished only when **`e5-qa`** mode `repo` has passed for it
-(its own suite against the baseline, then the repo in a container).
+TDD, and merge order. A repo is finished when `./e5 qa run <id> <repo>` shows its own
+suite passing with no test that passed on the baseline now failing. Show that result in
+your message.
 
-## Stage 8: QA (gate)
+## Stage 8: QA (switched off)
 
-When every repo is finished, invoke **`e5-qa`** mode `feature`: the changed repos together,
-the whole feature, regression, and the defect loop. A defect returns to the code stage only after
-the user approves the proposed fix; a flaw in the functional story or UX returns to Stage 3,
-a flaw in the HLD to Stage 4. The stage ends when the
-user accepts the QA result and `./e5 qa check <id>` exits 0.
+The QA stage is switched off for now. Do not invoke `e5-qa`, do not write `test-cases.md`
+or `qa.md`, and do not ask a QA question or gate. Go straight to Stage 9. The developer's
+tests of Stage 7 are the only tests. (The `e5-qa` skill, `./e5 qa` and `knowledge/quality/`
+are kept for when it is switched back on.)
 
 ## Stage 9: verify and ship
-
-- `./e5 qa check <id>` exits 0. Pushing from the change set's worktrees is blocked until it does
 
 - `python3 tools/check_routing.py` if a task type changed
 - `python3 tools/scan.py <worktree>` per changed repo: secrets, Dockerfile, Kubernetes and the

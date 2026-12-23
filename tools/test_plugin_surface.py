@@ -88,7 +88,7 @@ def test_intake_asks_one_question_at_a_time():
     # Owner, 2026-12-23: questions come before design; the functional story + UX is approved
     # by the team first, and the HLD has its own gate after it.
     flat = " ".join(feat.split())
-    assert "Does the team approve this functional story, UX and test case list?" in flat
+    assert "Does the team approve this functional story and UX?" in flat
     assert "Do you agree with this HLD and the remaining UX?" in flat
     assert feat.index("## Stage 2: questions") < feat.index("## Stage 3: functional story") < feat.index("## Stage 4: HLD")
     assert "only** on an explicit yes" in feat

@@ -1,7 +1,7 @@
 ---
 name: e5-qa
 user-invocable: false
-description: Internal (invoked by e5-feature and e5-bugfix). The QA stage of an E5 platform change - derives test cases from the story and the functional story + UX only, before any design or code exists, and raises the questions they expose; tests each repo as it is finished; then tests the changed repos together and the whole feature; runs the defect loop with user approval. Use when a workflow says "invoke e5-qa" with a mode (design, repo, feature).
+description: Internal (invoked by e5-feature and e5-bugfix). The QA stage of an E5 platform change - derives test cases from the story and the functional story + UX only, before any design or code exists, asks no questions of its own; tests each repo as it is finished; then tests the changed repos together and the whole feature; runs the defect loop with user approval. Use when a workflow says "invoke e5-qa" with a mode (design, repo, feature).
 ---
 
 # E5 platform QA
@@ -58,10 +58,13 @@ When it returns:
 
 1. Write `test-cases.md` (the QA team's columns plus `Source`, `Level`, `Automation`; then
    the coverage tables; then "Not covered").
-2. Return the **gaps and flaws** to the caller, blocking ones first. The caller adds them to
-   `questions.md`; the team answers; the functional story is updated; then give the case
-   its expected result (second pass).
-3. The case list goes to the gate with no open functional question.
+2. Put the **gaps and flaws** in `test-cases.md` under "Gaps found", blocking ones first,
+   each with its case ID. **Do not ask the user about them and do not add them to
+   `questions.md`.** Return only the counts to the caller.
+3. A case with a gap keeps `GAP-n` as its expected result. In modes `repo` and `feature` it
+   is run, what the service actually does is recorded, and it is reported as a **design
+   flaw** in the defect loop: what was seen, why the functional story does not settle it,
+   and what needs to change.
 
 If the functional story or UX changes later, run this mode again for the changed part. Cases
 are added and revised; a case is removed only when its source line is removed. A change to

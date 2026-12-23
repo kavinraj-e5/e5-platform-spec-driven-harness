@@ -9,9 +9,14 @@ KB="${E5_KB_ROOT:-}"
 if [ -z "$KB" ] && [ -f "$HERE/hooks/kb_root.txt" ]; then
   KB="$(cat "$HERE/hooks/kb_root.txt")"
 fi
+# Claude Code loads a plugin from a directory marketplace in place, and kb_root.txt is
+# blank in a fresh clone (and after any git checkout of it): the harness is then the parent.
+if [ -z "$KB" ] && [ -f "$HERE/../tools/mcp_server.py" ]; then
+  KB="$(cd "$HERE/.." && pwd)"
+fi
 if [ -z "$KB" ] || [ ! -f "$KB/tools/mcp_server.py" ]; then
   echo "e5-platform-kb: cannot locate the knowledge base." >&2
-  echo "  export E5_KB_ROOT=/path/to/e5-platform-kb" >&2
+  echo "  run ./e5 setup in the harness folder, or export E5_KB_ROOT=/path/to/the/harness" >&2
   exit 1
 fi
 exec "$KB/tools/mcp_launch.sh" "$@"

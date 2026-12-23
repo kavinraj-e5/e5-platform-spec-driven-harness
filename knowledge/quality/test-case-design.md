@@ -41,8 +41,8 @@ Three things keep a case list from only confirming what was built:
    the HLD. There is no design or implementation to be influenced by.
 2. **It reads only functional information.** The case-design agent starts when the
    functional story and UX are drafted, and is handed only those. A bare story is too thin
-   to test, so it is not asked before that. The gaps it finds are answered by the team
-   before the functional story gate. It is never handed the HLD.
+   to test, so it is not asked before that. It asks the team nothing: the gaps it finds
+   are kept in the case list and reported when the cases are run. It is never handed the HLD.
 3. **Some cases are held back, and a new reader looks again.** The developer agent receives
    only the level 1 cases for its repo. The level 2 to 5 cases stay with QA. When the code is
    finished, an agent that has seen neither the design discussion nor the code uses the
@@ -139,10 +139,15 @@ that makes it a question, the options and a recommendation, and is answered by t
 The functional story is not written while a blocking functional question is open, and not
 approved while any functional question is open.
 
-**The order.** (1) The team answers `questions.md`; QA takes no part yet. (2) The
-functional story and UX are drafted from the story and the answers. (3) The case list is derived from the functional story, with `GAP-n` wherever it
-gives no expected result; each gap goes back to `questions.md`. (4) The list that reaches
-the gate has no open functional question.
+That rule is about the questions of the questions stage. A gap QA finds while writing cases
+is not a question to the team: it stays in the case list and is reported when the cases run.
+
+**The order.** (1) The team answers the functional and technical questions in
+`questions.md`; QA takes no part and adds no questions. (2) The functional story and UX are
+drafted from the story and the answers. (3) The case list is derived from the functional
+story, with `GAP-n` wherever it gives no expected result; the gaps are listed under "Gaps
+found" in `test-cases.md` and are not put to the team. (4) After development the cases are
+run; a gap or a flaw is reported then, with what was seen and what needs to change.
 
 ## The shape of a case
 
