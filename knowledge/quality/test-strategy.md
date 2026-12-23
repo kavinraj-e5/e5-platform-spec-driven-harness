@@ -21,7 +21,7 @@ sees it.
 
 | Level | Proves | How | Runs |
 |---|---|---|---|
-| 0. Case design | the functional story answers every case a user can raise | cases derived from the story and the functional story + UX only ([test-case-design](test-case-design.md)) | story cases and questions before anything is designed; the case list before the functional story gate; the HLD comes after |
+| 0. Case design | the functional story answers every case a user can raise | cases derived from the story and the functional story + UX only ([test-case-design](test-case-design.md)) | on the drafted functional story + UX, before its gate; the gaps found are answered before the gate; the HLD comes after |
 | 1. Repo, unit | the change works; nothing else in the repo broke | the repo's own suite on the commit the change started from (baseline), then on the change | while that repo is being developed |
 | 2. Repo, in a container | the built service behaves, against real Kafka and Postgres | the container suite pointed at the worktree | when the repo's code is finished |
 | 3. Between repos | every consumer still understands what the changed repo sends | the container suite with every changed service started together; contract checks | after all repos of the feature are finished |

@@ -1,7 +1,7 @@
 ---
 name: e5-qa
 user-invocable: false
-description: Internal (invoked by e5-feature and e5-bugfix). The QA stage of an E5 platform change - derives test cases from the story and the functional story + UX only, before any design or code exists, and raises the questions they expose; tests each repo as it is finished; then tests the changed repos together and the whole feature; runs the defect loop with user approval. Use when a workflow says "invoke e5-qa" with a mode (story, design, repo, feature).
+description: Internal (invoked by e5-feature and e5-bugfix). The QA stage of an E5 platform change - derives test cases from the story and the functional story + UX only, before any design or code exists, and raises the questions they expose; tests each repo as it is finished; then tests the changed repos together and the whole feature; runs the defect loop with user approval. Use when a workflow says "invoke e5-qa" with a mode (design, repo, feature).
 ---
 
 # E5 platform QA
@@ -30,37 +30,23 @@ The caller gives a **mode** and the change set id. Artifacts are in `.e5/changes
 - Never stop or remove containers, processes or files you did not start.
 - Never write a credential or token to a file in a repository.
 
-## Mode `story`: the story cases and their questions (feature Stage 2)
-
-Dispatch **one fresh subagent**, so the cases are not shaped by the conversation so far.
-Give it only the user's story (the Stage 0 answer, and the doc or meeting briefs if any) and
-these pages to read: `knowledge/quality/test-case-design.md`,
-`knowledge/quality/test-strategy.md`, `knowledge/context/company-and-teams.md`,
-`knowledge/platform-thinking/consumers-and-responsibilities.md`,
-`knowledge/platform-thinking/principles.md`, `knowledge/constitution/philosophy.md`, and the
-knowledge pages that describe how the affected capability behaves today.
-
-It must not read `platform/` (the code) or `.e5/` (the change set). Ask for:
-
-- each user and what they are trying to get done, in their words
-- the story cases that follow, through all eight directions, each with what the story
-  implies or "the story does not say"
-- the questions the cases raise, each marked **functional** or **technical**, the ones that
-  block the story first, with the rule or constraint behind each
-
-Return the questions to the caller for `questions.md`. Keep the subagent: mode `design`
-continues it.
-
 ## Mode `design`: the functional cases (before the functional story gate)
 
-**The cases are derived only from functional information.** Continue the same subagent
-(`SendMessage`) and give it `functional-story.md` (the story with the answers, and the UX)
-and the answered `questions.md`. Nothing else: no HLD, no technical note, no code, no
+QA starts here, when a functional story + UX has been drafted, and not earlier: a bare
+story gives nothing to test against.
+
+**The cases are derived only from functional information.** Dispatch **one fresh subagent**
+(continue it with `SendMessage` on later passes), so the cases are not shaped by the
+conversation so far. It must not read `platform/` (the code) or anything in `.e5/` except
+what it is handed. Give it `functional-story.md` (the story with the answers, and the UX),
+the answered `questions.md`, and these pages to read: `knowledge/quality/test-case-design.md`,
+`knowledge/quality/test-strategy.md`, `knowledge/context/company-and-teams.md`,
+`knowledge/platform-thinking/consumers-and-responsibilities.md`,
+`knowledge/platform-thinking/principles.md`, `knowledge/constitution/philosophy.md`. Nothing else: no HLD, no technical note, no code, no
 developer's reasoning. At this point no HLD exists, and when one does it is never handed to
 this subagent.
 
-Instruction: keep every story case; work through all eight directions for each story case
-and each UX case; return the case list with `GAP-n` wherever the functional story gives no
+Instruction: work through all eight directions for each line of the story and each UX case; return the case list with `GAP-n` wherever the functional story gives no
 expected result, the coverage tables, and the gaps and flaws with the blocking ones first,
 each marked functional or technical; do not invent an expected result.
 

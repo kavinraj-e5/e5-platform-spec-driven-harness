@@ -55,6 +55,14 @@ your own question. Every question about the capability goes into `questions.md` 
 nothing is settled by assumption that a user would feel. The dialog may be all the user sees, so make each question stand on
 its own.
 
+**Show it in the terminal, then name the file.** The user reads the terminal, not the
+change-set folder. Before every gate question, put the thing being approved **in your
+message, in full**: the UX per case, the HLD, the repo list, the per-repo LLD. A summary or
+"design.md is written" is not enough to approve on. Whenever you write or update a file,
+give its **absolute path** on a line of its own (`./e5 workspace status <id>` prints the
+change-set folder). Only the long lists stay in the file alone (the test case table, the
+code-read list, the full question list): for those give the counts and the path.
+
 ## Stage 0: intake (exactly two questions, one at a time)
 
 1. `AskUserQuestion`, header "Inputs", question **"Do you have a Confluence doc or meeting
@@ -171,9 +179,10 @@ so the questions come **before** any design. Do not draft the UX or the HLD in t
    `capability-design-checklist.md`, `consumers-and-responsibilities.md` and
    `knowledge/constitution/philosophy.md` (`kb_read`): each rule and each platform constraint
    you found in the code is a prompt for a question.
-2. Invoke the internal **`e5-qa`** skill in mode `story`. It derives the story cases from
-   the story alone and returns the questions those cases raise.
-3. Write **all** questions, yours and QA's, into one file, `questions.md`, in two sections:
+2. **QA is not asked here.** A bare story is too thin to test: every case comes back as
+   "the story does not say" and floods the list. QA reads the drafted functional story +
+   UX in Stage 3, before its gate, and raises its questions there.
+3. Write **all** questions into one file, `questions.md`, in two sections:
    - **Functional:** what the capability does for its users, who may use it, a limit a user
      feels, what counts as a business outcome, what a user is told
    - **Technical:** a fact about the platform, a constraint, or a choice in how it is built
@@ -183,7 +192,8 @@ so the questions come **before** any design. Do not draft the UX or the HLD in t
    <n>`, `principle <n>`, or the constraint with its `file:line`), the options, your
    recommendation, and an empty **Answer** column (answer, who, date). Put the questions that
    block the story first in each section.
-4. Tell the user the file is ready and how many questions each section has. Then ask with
+4. Tell the user how many questions each section has and the absolute path of
+   `questions.md`. Then ask with
    `AskUserQuestion`, header "Questions", question **"How do you want to answer the
    questions in questions.md?"**. Options: **"I answered them in the file"**, **"Ask me one
    by one here"**, **"Not yet - the team is answering"** (stop here; resume when asked).
@@ -216,16 +226,20 @@ product owner with no knowledge of the code:
 No service names, tables, classes or mechanisms in this file, except in the "current UX"
 citations.
 
-**Test cases, before the gate.** Invoke **`e5-qa`** in mode `design`. It works **only**
-from `functional-story.md` (the story and the UX). It is not given the HLD, the code or any
-technical note, and no HLD exists yet. It returns the case list and any further questions.
-Add those questions to `questions.md` and get them answered as in Stage 2; update the
+**Test cases, before the gate.** Show the drafted UX in your message first (in full, per
+case), so the user sees what QA is about to read. Then invoke **`e5-qa`** in mode `design`.
+It works **only** from `functional-story.md` (the story and the UX). It is not given the HLD, the code or any
+technical note, and no HLD exists yet. It returns the case list and the gaps it found: a case
+the functional story gives no expected result for. Only those are QA's questions. Add them
+to `questions.md` under a heading "Raised by QA on the functional story" and get them answered as in Stage 2; update the
 functional story; let QA complete the cases. Repeat until no functional question is open.
 
 Then ask with `AskUserQuestion`, header "Functional story", question **"Does the team
-approve this functional story, UX and test case list?"**. First write a short summary in
-your message: the capability in 3-5 lines, the UX in 3-5 lines, the case count per level,
-"Not covered", and who still has to approve. Options carry only `label` and `description`;
+approve this functional story, UX and test case list?"**. First write in your message:
+the capability in 3-5 lines; **the UX in full, per case** (what the user provides, what they
+get back, the errors, the limits, the defaults), exactly as in the file; the case count per
+level and "Not covered"; who still has to approve; and the absolute paths of
+`functional-story.md` and `test-cases.md`. Options carry only `label` and `description`;
 never set `preview`. Options:
 - **"Yes - approved by the team"**: fill the Approvals table from what the user says
 - **"Change the story or UX"**: they type what to change under Other; run `e5-qa` mode
@@ -261,7 +275,9 @@ the remaining UX adds something a user will feel, it goes back to `functional-st
 through `e5-qa` mode `design` for that part before this gate.
 
 Then ask with `AskUserQuestion`, header "HLD", question **"Do you agree with this HLD and
-the remaining UX?"**, after a short summary (HLD in 3-5 lines, remaining UX, assumptions).
+the remaining UX?"**, after writing in your message **the HLD in full** (the table of which service does what
+and why that one, and the flow), the remaining UX in full, the assumptions, and the
+absolute path of `design.md`.
 Options: **"Yes - approve and move to blast radius"**, **"Change the HLD"**, **"Change the
 remaining UX"**, **"Change an assumption"** (typed under Other). Move on **only** on an explicit yes (the first option).
 

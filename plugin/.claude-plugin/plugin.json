@@ -1,7 +1,7 @@
 {
   "name": "e5-platform",
   "description": "Spec-driven development harness for the E5 platform. Loads the platform overview at session start and navigates the knowledge base by path and exact name - no keyword search. User commands: /e5-init, /e5-sync, /e5-feature and /e5-bugfix (gated: questions, then the functional story and UX with test cases, then HLD, blast radius, LLD, code, and QA before anything is pushed), /e5-update-knowledge-base.",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "author": {
     "name": "E5 Platform Team"
   },

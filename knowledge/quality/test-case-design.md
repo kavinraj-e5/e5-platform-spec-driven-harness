@@ -39,10 +39,10 @@ Three things keep a case list from only confirming what was built:
 1. **It is written before the design and the code.** The team approves the functional
    story, the UX and the case list together. The HLD is drafted after that, and coding after
    the HLD. There is no design or implementation to be influenced by.
-2. **Story first, then the functional story.** The case-design agent is handed the story
-   alone, and returns its story cases and the questions they raise. Those questions are
-   answered by the team before anything is designed. Only then is it handed the functional
-   story and UX. It is never handed the HLD.
+2. **It reads only functional information.** The case-design agent starts when the
+   functional story and UX are drafted, and is handed only those. A bare story is too thin
+   to test, so it is not asked before that. The gaps it finds are answered by the team
+   before the functional story gate. It is never handed the HLD.
 3. **Some cases are held back, and a new reader looks again.** The developer agent receives
    only the level 1 cases for its repo. The level 2 to 5 cases stay with QA. When the code is
    finished, an agent that has seen neither the design discussion nor the code uses the
@@ -51,7 +51,7 @@ Three things keep a case list from only confirming what was built:
 
 ## Work through eight directions
 
-Ask every question below of each story case and each UX case. Each answer is one or more
+Ask every question below of each line of the story and each UX case. Each answer is one or more
 test cases, or a question for the team.
 
 | # | Direction | Ask | Typical cases |
@@ -139,10 +139,9 @@ that makes it a question, the options and a recommendation, and is answered by t
 The functional story is not written while a blocking functional question is open, and not
 approved while any functional question is open.
 
-**The order.** (1) Story cases and their questions, from the story alone. (2) The team
-answers `questions.md`. (3) The functional story and UX are written from the story and the
-answers. (4) The case list is derived from the functional story, with `GAP-n` wherever it
-gives no expected result; each gap goes back to `questions.md`. (5) The list that reaches
+**The order.** (1) The team answers `questions.md`; QA takes no part yet. (2) The
+functional story and UX are drafted from the story and the answers. (3) The case list is derived from the functional story, with `GAP-n` wherever it
+gives no expected result; each gap goes back to `questions.md`. (4) The list that reaches
 the gate has no open functional question.
 
 ## The shape of a case
@@ -175,7 +174,7 @@ the code's ("`SubmissionService.submit` is called twice").
 ## Coverage tables in `test-cases.md`
 
 1. **UX coverage:** every UX case and every stated error, default and limit, with its case IDs.
-2. **Story coverage:** every story case, with the case IDs it became or the question it
+2. **Story coverage:** every line of the story, with the case IDs it became or the question it
    raised.
 3. **The principles table** above.
 4. **Not covered:** what was left out and why. The user accepts or rejects each line at the gate.
