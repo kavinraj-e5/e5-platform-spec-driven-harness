@@ -278,7 +278,7 @@ flows:
         carries: webhook dispatch record (WebhookKafkaDTO)
         shows: sendToKafka
         condition: one per matching subscription; the consumer (an AWS Lambda) is not indexed
-        evidence: event-processor src/main/java/e5/platform/ss/event/processor/service/impl/EventProcessorServiceImpl.java:102
+        evidence: event-processor src/main/java/e5/platform/ss/event/processor/service/impl/EventProcessorServiceImpl.java:97
 
   - name: workflow-resource-provisioning
     summary: >

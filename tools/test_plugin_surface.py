@@ -85,5 +85,10 @@ def test_intake_asks_one_question_at_a_time():
     feat = (KB / "plugin" / "skills" / "e5-feature" / "SKILL.md").read_text()
     stage0 = feat.split("## Stage 0")[1].split("## Stage 1")[0]
     assert stage0.count("`AskUserQuestion`") == 2, "Stage 0 must ask exactly two questions"
-    assert "Do you agree with this UX\nand HLD" in feat or "Do you agree with this UX and HLD" in feat
+    # Owner, 2026-12-23: questions come before design; the functional story + UX is approved
+    # by the team first, and the HLD has its own gate after it.
+    flat = " ".join(feat.split())
+    assert "Does the team approve this functional story, UX and test case list?" in flat
+    assert "Do you agree with this HLD and the remaining UX?" in flat
+    assert feat.index("## Stage 2: questions") < feat.index("## Stage 3: functional story") < feat.index("## Stage 4: HLD")
     assert "only** on an explicit yes" in feat

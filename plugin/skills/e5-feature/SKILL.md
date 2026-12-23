@@ -232,7 +232,7 @@ never set `preview`. Options:
   `design` again for the changed part and ask again
 - **"Waiting for an approver"**: stop; resume when asked
 
-Move on **only** on the first option.
+Move on **only** on an explicit yes (the first option).
 
 ## Stage 4: HLD and the remaining UX (gate)
 
@@ -263,7 +263,7 @@ through `e5-qa` mode `design` for that part before this gate.
 Then ask with `AskUserQuestion`, header "HLD", question **"Do you agree with this HLD and
 the remaining UX?"**, after a short summary (HLD in 3-5 lines, remaining UX, assumptions).
 Options: **"Yes - approve and move to blast radius"**, **"Change the HLD"**, **"Change the
-remaining UX"**, **"Change an assumption"** (typed under Other). Move on only on the first.
+remaining UX"**, **"Change an assumption"** (typed under Other). Move on **only** on an explicit yes (the first option).
 
 ## Stage 5: blast radius (gate)
 

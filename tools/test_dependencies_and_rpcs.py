@@ -26,7 +26,9 @@ def test_rpc_servers_and_callers_match_the_code():
 
 
 def test_called_but_unserved_rpcs_are_reported():
-    for rpc in ("GetFailedEventsWebhooksList", "GetNotStartedWorkflows"):
+    # GetFailedEventsWebhooksList was the second example until 2026-12-23: after the sync to the
+    # newer releases no indexed repo names it any more (searched platform/ for it: no file).
+    for rpc in ("GetNotStartedWorkflows",):
         assert N.contract(rpc)["unserved"], rpc
 
 
