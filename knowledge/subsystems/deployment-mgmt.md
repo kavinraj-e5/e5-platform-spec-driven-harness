@@ -3,8 +3,8 @@ type: subsystem
 name: Deployment Management Service (DMS)
 repo: e5-deployment-mgmt-service
 repo_path: e5-deployment-mgmt-service
-branch: release/v1.9.12
-commit: eb31408f
+branch: release/v1.10.0
+commit: eb4c3ee4
 language: java
 build: gradle
 deployment: mgmt-service-pl-subsystem
@@ -16,9 +16,9 @@ health: grpc grpc.health.v1.Health/Check
 calls: []
 called_by: [interface, workflow-manager, workflow-ops, monitoring-service, event-processor, credential-monitor, credential-distribution-service, dynamic-scaling, task-manager, devops-pipeline]
 provenance: code
-verified: 2026-12-06
+verified: 2026-12-23
 deployed_in_qa: v1.6.10
-deployment_lag: release/v1.9.12 available, v1.6.10 running
+deployment_lag: release/v1.10.0 available, v1.6.10 running
 prose_reviewed_at_commit: 25c5d347
 ---
 
@@ -60,7 +60,7 @@ then schedules the Quartz jobs (`Main.java:23-29`). The gRPC services registered
 
 **Inbound:** gRPC on `grpc.service.port` (default `50051`, `Main.java:42`). The served contract
 is `DeploymentManagementService` (its block starts at
-`src/main/proto/deployment_management.proto:2344`); for
+`src/main/proto/deployment_management.proto:2358`); for
 its RPC list, callers and what each one does, use `kb_component deployment-mgmt` and
 `kb_contract DeploymentManagementService.<Rpc>`, and see
 [deployment-mgmt-grpc-api](deployment-mgmt-grpc-api.md) for the grouped walkthrough.
@@ -88,7 +88,7 @@ The same `.proto` also declares `MonitoringService` with no rpcs
 | Task routing | [`task_route`](../tables/task_route.md) |
 | Artifact versions | [`task_sdk`](../tables/task_sdk.md), `platform_core`, `fb_core`, `common_util`, `state_service`, `notification_hub`, `dependency` |
 | Join tables | `deployment_version_application_worker`, `webhook_events`, `workflow_impl_application_impl` |
-| Created by a migration, mapped by no entity | `workflow_state`, `state_property`, `non_rpa_worker_core` (migrations under `src/main/resources/db/migration/V1/2026/01/artifact_onboard/`); `dynamic_scaling_metrics`, which the code reaches only through SQL functions (`data/repository/DssSubscriptionRepositoryImpl.java:194`, `data/repository/DssSubscriptionRepositoryImpl.java:238`) |
+| Created by a migration, mapped by no entity | `workflow_state`, `state_property`, `non_rpa_worker_core` (migrations under `src/main/resources/db/migration/V1/2026/01/artifact_onboard/`); `dynamic_scaling_metrics`, which the code writes and purges only through SQL functions (`data/repository/DssSubscriptionRepositoryImpl.java:235`, `data/repository/DssSubscriptionRepositoryImpl.java:279`) and reads with one native query (`data/repository/DeploymentDetailsRepositoryImpl.java:1781-1784`) |
 
 **`task_route` exists at this commit** — entity `data/entity/TaskRouteEntity.java:21`, and the
 `GetTaskRoute` / `UpsertTaskRoutes` / `DeactivateTaskRoute` RPCs
@@ -147,8 +147,8 @@ the task-manager routes by, but never moves a task.
   (`domain/usecase/SaveWorkflowManagerRunStatusUseCase.java:21-23`), therefore does not run them
   in one transaction.
 - **`GetPodEndpoints`, `ChangeWorkerStatus`, `MigrateAppWorker` are declared but not
-  implemented** (`src/main/proto/deployment_management.proto:2361`,
-  `src/main/proto/deployment_management.proto:2433-2434`) — the first only calls
+  implemented** (`src/main/proto/deployment_management.proto:2375`,
+  `src/main/proto/deployment_management.proto:2447-2448`) — the first only calls
   `super.getPodEndpoints(...)` (`grpc/service/DeploymentManagementServiceImpl.java:113`), the
   other two have no override in the class.
 - **`workflow_ops_state` is the one optimistically locked table** — `@Version` at
@@ -156,11 +156,11 @@ the task-manager routes by, but never moves a task.
   concurrent `UpdateOpsTaskState` calls fail in practice is `unverified`.
 
 **Code-level landmarks:**
-- `src/main/proto/deployment_management.proto:2344` — where the served service block starts; it
-  runs to the end of the file
+- `src/main/proto/deployment_management.proto:2358` — where the served service block starts; it
+  runs to `:2544`, and since v1.10.0 the `GetWorkflowInputSchema*` messages follow it
 - `grpc/service/DeploymentManagementServiceImpl.java:27-1645` — one thin method per rpc,
   delegating to a use case through `GrpcRequestHandler.handleRequest`
-  (`grpc/handler/GrpcRequestHandler.java:26-43`)
+  (`grpc/handler/GrpcRequestHandler.java:27-44`)
 - `utils/HibernateUtil.java:220-276` — entity registration is a **hardcoded array**, with
   repeats (`StateServiceEntity` at `utils/HibernateUtil.java:249`, `:263` and `:265`); every
   entity the SessionFactory knows is added from this array (`utils/HibernateUtil.java:280`)

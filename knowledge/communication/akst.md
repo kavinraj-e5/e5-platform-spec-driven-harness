@@ -3,8 +3,8 @@ type: subsystem
 name: AKST (Asynchronous Kafka-backed Scheduled Tasks)
 repo: e5-platform-core
 repo_path: platform-whole-context/platform-workflow-building/platform-core
-branch: release/v1.10.3
-commit: f482b85a
+branch: release/v1.10.4
+commit: 32aa3f8f
 language: java
 build: gradle
 deployment: akst-app-v1 (workflow plane) / task-manager-pl-subsystem (subsystem plane)
@@ -104,7 +104,7 @@ A `PICKED` task is unreachable by both recovery routes: the dequeue query filter
 (`:230`). There is no lease, no `picked_date_time` timeout check anywhere (`pickedDateTime` is read
 only to compute a metric, `:134-139`), and no scheduled job of any kind in the AKST package. The
 worker side confirms the other half: `e5-rf-fb-worker-core` emits **no** pick acknowledgement and
-**no** heartbeat in AKST mode (`FBCore.py:362`, `:138`). See
+**no** heartbeat in AKST mode (`FBCore.py:369`, `:138`). See
 picked-is-a-terminal-trap (archived).
 
 ## Dequeue, and the two undocumented dimensions
@@ -149,7 +149,7 @@ Both inbound commands and outbound responses are gated: `TaskActionHandler.route
   no DLQ.
 - A `TaskComplete` whose `responseEventType` is `HUMAN_INTERVENTION` is silently dropped (`:73-76`).
 - The in-memory store is an unbounded static Caffeine cache with no `maximumSize` and no expiry
-  (`service/AkstInMemoryTaskStore.java:27-28`).
+  (`service/AkstInMemoryTaskStore.java:29-30`).
 - Observability: `queued_tasks` / `inflight_tasks` up-down counters are **process-local and
   reconstructed from zero on restart** (`metrics/VirtualQueueMetrics.java`), so they drift from the
   table permanently after any AKST restart.

@@ -3,8 +3,8 @@ type: subsystem
 name: platform-core (the workflow SDK)
 repo: e5-platform-core
 repo_path: platform-whole-context/platform-workflow-building/platform-core
-branch: release/v1.10.3
-commit: f482b85a
+branch: release/v1.10.4
+commit: 32aa3f8f
 language: java
 build: gradle
 deployment: "not a deployable — linked into the variant image; runs as wf-engine-app-v1 / wf-worker-app-v1 / akst-app-v1 / wf-aggregator-{name}-app-v1"
@@ -77,13 +77,13 @@ Nine block kinds exist in the tree; **six are authoring surfaces**, three are no
 
 | Block | Base class / factory | Author implements | Registering annotation | Naming rule |
 |---|---|---|---|---|
-| Start | abstract hook on `BaseWorkflow` (`workflow/BaseWorkflow.java:334`); driver `decisionblock/startblock/StartBlock.java:24` | `IFunction<I,Enum> StartBlockFunction(I)` | none — mandatory abstract method | — |
-| End | abstract hook `workflow/BaseWorkflow.java:375`; driver `endblock/EndBlock.java:17` | `IEndBlockFunction.end(UserContext)` (`common/IEndBlockFunction.java:9-11`) | none | — |
+| Start | abstract hook on `BaseWorkflow` (`workflow/BaseWorkflow.java:337`); driver `decisionblock/startblock/StartBlock.java:24` | `IFunction<I,Enum> StartBlockFunction(I)` | none — mandatory abstract method | — |
+| End | abstract hook `workflow/BaseWorkflow.java:378`; driver `endblock/EndBlock.java:17` | `IEndBlockFunction.end(UserContext)` (`common/IEndBlockFunction.java:9-11`) | none | — |
 | Decision | `decisionblock/BaseDecisionBlock.java:37` | `IFunction<Object,Enum> decision()` (`:72`) | `@E5DecisionBlock` | class name ends `DB`, package-private |
 | Transformation | `executionblock/transformationblock/BaseTransformationBlock.java:48` | `transformationFunction()` (`:186`) | `@E5TransformationBlock` | ends `TB` |
 | Function | `executionblock/functionblock/BaseFunctionBlock.java:65` (932 lines) | **only** `List<Class<? extends IDelegator>> registerDelegatorFunction()` (`:916`) | `@E5FunctionBlock(delegators, enablePartialSuccess, canBreachIdempotency, pre/postValidationHook)` | ends `FB`, package-private |
 | Intervention | `executionblock/interventionblock/BaseIntervention.java:74` | **nothing** — no abstract methods; delegator resolved from config (`:328`) | `@E5InterventionBlock(pre/postValidationHook)` | ends `IB`, package-private |
-| Container | `childworkflow/containerblock/BaseContainerBlock.java:33` | `Container<I,R> containerGroup()` (`:103`) | `@E5Container` | — |
+| Container | `childworkflow/containerblock/BaseContainerBlock.java:32` | `Container<I,R> containerGroup()` (`:103`) | `@E5Container` | — |
 | Wait | `executionblock/waitblock/WaitBlock.java:38` — **`final`**, private ctor, `withContext(...)` factory (`:87`) | nothing — call `waitFor(millis)` | none | not extendable |
 | Message | `executionblock/messageblock/MessageBlockold.java:17` | — | none | **legacy**, `old` suffix, unreferenced |
 | createWorkflow | `executionblock/createWorkflowBlock/WorkflowBlock.java` | — | none | **dead** — every line commented out |
@@ -102,11 +102,11 @@ Annotation processors live in `annotation/processor/`. Only **four** are auto-di
 `E5UserInitiatedActionAnnotationProcessor` by the `createUserAction` Gradle task — so a `@E5Container`
 or `@E5UserInitiatedAction` class gets no codegen from a plain `./gradlew build`.
 `@E5Aggregator` is the only **RUNTIME**-retained annotation and is read reflectively
-(`event/receiver/Aggregator.java:73`).
+(`event/receiver/Aggregator.java:96`).
 
 ## `BaseWorkflow` and `WorkflowContext`
 
-`workflow/BaseWorkflow.java:57-58` —
+`workflow/BaseWorkflow.java:59-60` —
 `public abstract class BaseWorkflow<E extends Enum<E> & StageProperties, I> implements ITemporalWorkflow<I>`.
 Four abstract members the author must supply: `registerAggregators()` (`:70`),
 `registerApplicationsUsed()` (`:72`), `StartBlockFunction(I)` (`:332`),
@@ -146,13 +146,13 @@ Two types, four states: `SignalType` = `APP_SIGNAL`, `WORKFLOW_SIGNAL`
 `WORKFLOW_SOFT_TERMINATE` (`workflow/signal/SignalState.java:3-8`).
 
 `processSignal` is the Temporal `@SignalMethod` (`ITemporalWorkflow.java:15`), implemented at
-`BaseWorkflow.java:416` and delegating to `SignalProcessorUtil.processSignal`
+`BaseWorkflow.java:419` and delegating to `SignalProcessorUtil.processSignal`
 (`workflow/signal/SignalProcessorUtil.java:50-59`) — an **if/else-if chain, not a switch**, with no
 else. Second level: app signals mutate `workflowContext.{add,remove}AppToSignalState` then call
 `updateTaskQueueAbtPauseSignal` (`:66-76`); workflow signals route terminate vs soft-terminate and
 log "Unsupported signal state" for anything else (`:244-256`). **There is no `@QueryMethod` anywhere
 in `src/main`** — workflow state cannot be queried, only signalled. Clients signal untyped:
-`workflowStub.signal("processSignal", signalEvent)` (`wre/util/E5TemporalClient.java:307`, `:389`).
+`workflowStub.signal("processSignal", signalEvent)` (`wre/util/E5TemporalClient.java:305`, `:389`).
 
 Pause/resume is implemented **against AKST**: a pause parks the queued task by setting
 `taskDeferTime` to `INSTANT_LONG_FAR_FUTURE` and a resume un-parks it with
@@ -178,7 +178,7 @@ Author-facing state goes through `WFStateService` (`workflow/WFStateService.java
 over `e5.stateservice` with `find/insertOne/insertMany/updateOne/updateMany/deleteOne`, batch size
 1000, results funnelled through `Workflow.sideEffect`.
 
-The Temporal payload codec is `converter/E5Converter.java:28` (`PayloadConverter`, encoding
+The Temporal payload codec is `converter/E5Converter.java:29` (`PayloadConverter`, encoding
 `json/plain`): JSON → gzip → base64, and **above `(int)(1.9 * 1024 * 1024)` bytes** the compressed
 string is written to `e5_converter` and only a `referenceId` rides in the Temporal payload
 (`:50-53`). That path needs the `CORE_INTERNAL` session factory, which is why `WF_ENGINE` and
@@ -201,7 +201,7 @@ eventMetadata, payload, level, timestamp, workflowState`. `EventType`
 2 sub-step, 3 delegatee; unknown names map to `UNKNOWN` (`:126`). Roughly 70 payload classes sit in
 `event/`.
 
-`Aggregator` (`event/receiver/Aggregator.java:42`) is abstract with **one** abstract method,
+`Aggregator` (`event/receiver/Aggregator.java:46`) is abstract with **one** abstract method,
 `handleEvent(Event, AggregatedState)` (`:44`). Its constructor requires `@E5Aggregator` at runtime
 (`:73-76`), validates three configs, and cross-checks the annotation's `targetTypes()` against
 `aggregatorOutbound[].targetType`, throwing `AGGREGATOR_TARGETS_CONFIG_MISSING` on a gap
@@ -254,7 +254,7 @@ It returns **`null`, silently, when `akstClientConfig` is absent or `enabled: fa
 when nothing is available or a poll fails — **no delay on the success path**. A received task becomes
 a **User-Initiated-Action Temporal workflow**, not a function block:
 `EngineAkstClientTaskProcessor.process` → `E5TemporalClient.launchUserAction(task)`
-(`wre/util/E5TemporalClient.java:213-231`), where the action name is `task.fbName()` and must appear
+(`wre/util/E5TemporalClient.java:217-235`), where the action name is `task.fbName()` and must appear
 in `engineConfig.uiActionMappings` or it throws `USER_INITIATED_ACTION_UNKNOWN`.
 
 **Inbound:** Kafka (`engine.inboundActionEndpoint`, the AKST command queue, the aggregator inbound
@@ -297,11 +297,11 @@ Task Queue + Task Router (`AKST_SERVICE`), and a Task Reader-ish consumer (the `
 
 **Code-level landmarks:**
 - `wre/engine/E5WorkflowEngine.java:324-459` — the `WORKER_MODE` switch; read this first
-- `workflow/BaseWorkflow.java:80-222` — the whole workflow body and its terminal-state ladder
+- `workflow/BaseWorkflow.java:83-225` — the whole workflow body and its terminal-state ladder
 - `config/ConfigsLoader.java:131-378` — the `.env` key switch and its load-time side effects
 - `executionblock/functionblock/delegator/RPADelegator.java:83-185` — the v1/v2 delegation fork
 - `workflow/signal/SignalProcessorUtil.java:50-76` — signal dispatch and the AKST pause mechanism
-- `event/receiver/Aggregator.java:213-271` — `executeAction`, the aggregation loop
+- `event/receiver/Aggregator.java:247-305` — `executeAction`, the aggregation loop
 
 **Known divergences:**
 task-protocol-silently-defaults-to-v1 (archived) ·

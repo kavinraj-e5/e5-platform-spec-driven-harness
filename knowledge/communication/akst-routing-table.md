@@ -3,8 +3,8 @@ type: config
 name: akstService.routingTable (Workflow Router)
 repo: e5-platform-core
 repo_path: platform-whole-context/platform-workflow-building/platform-core
-branch: release/v1.10.3
-commit: f482b85a
+branch: release/v1.10.4
+commit: 32aa3f8f
 pojo: src/main/java/com/e5/platform/core/config/routing/RoutingTableConfig.java
 schema: src/main/schemas/AkstConfig.schema.json
 consumed_by: [AKST_SERVICE mode]

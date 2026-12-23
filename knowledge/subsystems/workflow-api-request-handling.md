@@ -4,11 +4,11 @@ name: Workflow API, how a request is handled: filters, security, limits, errors
 owner: workflow-api
 repo: e5-platform-ss-workflow-api
 branch: release/v1.5.0
-commit: 3ae06f0
+commit: 6665d83
 deployed_in_qa: v1.4.2
 deployment_lag: release/v1.5.0 available, v1.4.2 running
 provenance: code, read in full by a survey agent on 2026-12-16; 8 citations spot-checked by a second read
-verified: 2026-12-16
+verified: 2026-12-23
 ---
 
 # Workflow API: how a request is handled

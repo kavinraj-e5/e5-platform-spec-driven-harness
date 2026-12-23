@@ -119,8 +119,9 @@ def test_the_line_number_disambiguates_two_files_with_the_same_basename():
     event-processor's correct citation as off the end of a file it never meant."""
     hit = [c for c in scan()
            if c.card.endswith("deployment-mgmt-webhook-rpcs.md")
-           and c.raw.startswith("Constants.java:91")]   # moved from :72 with the code, 2026-11-14
-    assert hit, "the Constants.java:91 citation disappeared - retarget this test"
+           and c.raw.startswith("Constants.java:72")]   # :72 -> :91 on 2026-11-14; back to :72 on
+                                                         # 2026-12-23 when event-processor's branch was reset
+    assert hit, "the Constants.java:72 citation disappeared - retarget this test"
     assert hit[0].status == "OK" and hit[0].repo == "event-processor"
 
 

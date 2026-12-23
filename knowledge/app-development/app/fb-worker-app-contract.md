@@ -2,7 +2,7 @@
 type: architecture
 name: FB Worker App Contract
 provenance: code
-verified: 2026-10-10
+verified: 2026-12-23
 ---
 
 # What the platform gives an app team, and what it demands back
@@ -29,13 +29,13 @@ paths **by name**, and an app satisfies the contract by happening to define them
 
 | The library requires | Where it is looked up | When |
 |---|---|---|
-| `./robots/init_fb_worker.robot` | `api/keywords.py:78` — `BuiltIn().import_resource(...)` | **at module import time** |
+| `./robots/init_fb_worker.robot` | `api/keywords.py:79` — `BuiltIn().import_resource(...)` | **at module import time** |
 | `initialize-fb` | `FBCore.py:487` | once, at worker start |
 | `fb-pre-execution` / `fb-post-execution` | `api/decorators.py:118`, `:128` | around every task |
-| `teardown-start` (takes an `errMsg` argument) | `FBCore.py:402`, `api/decorators.py:145` | on exit and on error |
+| `teardown-start` (takes an `errMsg` argument) | `FBCore.py:475`, `api/decorators.py:158` | on exit and on error |
 | `fb-<FbName>-execute` | `FBCore.py:296-300` | per task |
-| `./robots/functionblocks/*.robot` | `FBCore.py:462-468` | discovery |
-| `./schema/configuration_schema.json` | `FBCore.py:417`, `file_utils.py:81` | validation |
+| `./robots/functionblocks/*.robot` | `FBCore.py:495-501` | discovery |
+| `./schema/configuration_schema.json` | `FBCore.py:450`, `file_utils.py:81` | validation |
 | `./yamls/`, `./resources/TaskResources.json` | `file_utils.py:139`, `:106-127` | load |
 
 Two consequences that cost people time:
@@ -76,7 +76,8 @@ fb-post-execution      ← APP
 teardown-start         ← APP: release the credential, end the remote session
 ```
 
-`E5 Yield` (`api/keywords.py:107`, `e5_yield_pipeline`) is the **only** result channel. A
+`E5 Yield` (`api/keywords.py:136`, `e5_yield_pipeline` at `:124`) is the **only** result channel, and
+only the first call per task is published — a repeated `E5 Yield` is logged and ignored (`:152-159`). A
 function block that returns its payload with Robot's `RETURN` will run to completion and report
 nothing.
 
@@ -127,7 +128,7 @@ Three actions are routinely conflated and only one ends the remote session:
 | Action | Effect |
 |---|---|
 | the application's own logout menu | none — the Windows session on the VDA keeps running |
-| `Close Citrix Window` → `wmctrl -i -c` (`HCHBAutomation.py:389,406,476-492`) | **disconnect** — the session survives on the broker and the next login reattaches to it |
+| `Close Citrix Window` → `wmctrl -i -c` (`HCHBAutomation.py:388,406,476-492`) | **disconnect** — the session survives on the broker and the next login reattaches to it |
 | Citrix Connection Center → **Log Off** | the only path that destroys the session |
 
 The library provides the window-closing helper and **no session-logoff helper at all**, so the

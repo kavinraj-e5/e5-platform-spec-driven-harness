@@ -1,0 +1,153 @@
+diff --git a/.gitignore b/.gitignore
+index d8082cf..7f0f1e8 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -8,3 +8,4 @@ config/local.properties
+ *.env
+ *.log
+ *.pid
++config/workflow-api-test-key.pem
+diff --git a/README.md b/README.md
+index cf1ee4a..c1a2d58 100644
+--- a/README.md
++++ b/README.md
+@@ -16,7 +16,8 @@ The **root project** holds tests, JGiven stages, `subsystem-services.yaml`, Grap
+ 6. [How to Add a New Test Case (Step-by-Step)](#how-to-add-a-new-test-case-step-by-step)
+ 7. [Verifying Outbound gRPC Calls, Database Rows, and Kafka Events](#verifying-outbound-grpc-calls-database-rows-and-kafka-events)
+ 8. [How to Add a New Service or `.proto` Contract](#how-to-add-a-new-service-or-proto-contract)
+-9. [Troubleshooting](#troubleshooting)
++9. [workflow-api](#workflow-api)
++10. [Troubleshooting](#troubleshooting)
+ 
+ ---
+ 
+@@ -358,6 +359,39 @@ try (KafkaPublisher publisher = KafkaPublisher.from(config);
+ 
+ ---
+ 
++## workflow-api
++
++`workflow-api` runs with its own tables in schema `workflow_api` of the shared Postgres (Flyway
++creates the schema and applies the service's migrations at start-up) and with Kafka. It listens
++on host port **8091**.
++
++**Tokens.** The service verifies RS256 tokens with a public key from its settings, so tests sign
++their own tokens and no identity provider or real token is needed. Create a throwaway key pair once:
++
++```bash
++openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out config/workflow-api-test-key.pem
++echo "WORKFLOW_API_JWT_PUBLIC_KEY_PEM=$(openssl pkey -in config/workflow-api-test-key.pem -pubout -outform DER | openssl base64 -A)" >> config/local.properties
++```
++
++The private key file is gitignored. `WorkflowApiTestTokens.sign(key, clientId)` puts the client id
++in `azp`; the service looks it up in `workflow_api.clients.client_id`, so a scenario inserts the
++client row it needs.
++
++```bash
++./gradlew envUp -Pservices=workflow-api
++./gradlew componentTest --tests '*WorkflowApiAccess*'
++```
++
++**Limits today**
++
++- A submission calls `platform-interface` over HTTP (`PLATFORM_GRAPHQL_URL`). Start it alongside
++  (`-Pservices=workflow-api,platform-interface`) for submission scenarios; none exist yet.
++- File endpoints need S3; no S3 stand-in is started.
++- Outbound OAuth to the platform is switched off with a JVM option, because setting the
++  `PLATFORM_OAUTH2_ENABLED` variable makes `release/v1.5.0` fail at start-up.
++
++---
++
+ ## Troubleshooting
+ 
+ | Symptom | Likely Cause | Fix |
+diff --git a/config/local.properties.example b/config/local.properties.example
+index 586a58b..86f267d 100644
+--- a/config/local.properties.example
++++ b/config/local.properties.example
+@@ -8,4 +8,9 @@ SUBSYSTEM_COMPOSE_BIN=
+ SUBSYSTEM_PODMAN_COMPOSE_IN_POD_FALSE=
+ SUBSYSTEM_JDBC_URL=
+ ARTIFACTORY_CREDS_USR=
+-ARTIFACTORY_CREDS_PSW=
+\ No newline at end of file
++ARTIFACTORY_CREDS_PSW=
++
++# workflow-api: tests sign their own tokens. Generate a throwaway key pair once (README, "workflow-api").
++WORKFLOW_API_JWT_PUBLIC_KEY_PEM=
++WORKFLOW_API_JWT_PRIVATE_KEY_FILE=config/workflow-api-test-key.pem
++WORKFLOW_API_BASE_URL=http://localhost:8091
+diff --git a/src/test/resources/qa-report-class-to-component.json b/src/test/resources/qa-report-class-to-component.json
+index 743b395..737d32a 100644
+--- a/src/test/resources/qa-report-class-to-component.json
++++ b/src/test/resources/qa-report-class-to-component.json
+@@ -1,4 +1,5 @@
+ {
++  "com.e5.subsystem.automation.component.workflowapi.access.WorkflowApiAccessJGivenTest": "workflow-api",
+   "com.e5.subsystem.automation.component.platforminterface.onboard.OnboardJGivenTest": "platform-interface",
+   "com.e5.subsystem.automation.component.platforminterface.deployment.DeploymentJGivenTest": "platform-interface",
+   "com.e5.subsystem.automation.component.platforminterface.activedeployments.ActiveDeploymentsJGivenTest": "platform-interface",
+diff --git a/src/test/resources/subsystem-services.yaml b/src/test/resources/subsystem-services.yaml
+index 4ec8284..d314caf 100644
+--- a/src/test/resources/subsystem-services.yaml
++++ b/src/test/resources/subsystem-services.yaml
+@@ -142,4 +142,57 @@ services:
+       routingTable: '{"routingEnabled":false,"dmsEndpoint":"mgmt-grpc-mock:50062","taskManagerVqs":["workflow_manager_vq"]}'
+     dependsOn:
+       - kafka
+-      - grpc-mock
+\ No newline at end of file
++      - grpc-mock
++  # REST front door for partner submissions. Own tables live in schema `workflow_api` of the
++  # shared Postgres (Flyway creates it), so it never collides with mgmt-baseline.sql.
++  # Tokens: the service verifies RS256 with the inline public key below; tests sign their own
++  # tokens with the matching private key (no identity provider needed). See README, "workflow-api".
++  workflow-api:
++    containerName: workflow-api
++    composeProject: workflow-api
++    gitUrl: git@github.com:element5inc/e5-platform-ss-workflow-api.git
++    gitRef: release/v1.5.0
++    dockerfile: Dockerfile
++    imageTag: localhost/e5-platform-ss-workflow-api:local
++    ports:
++      - "8091:8081"   # host 8091: 8081 is commonly taken on developer machines
++    healthUrl: http://localhost:8091/actuator/health
++    environment:
++      SERVER_PORT: "8081"
++      DB_HOST: mgmt-postgres
++      DB_PORT: "5432"
++      DB_NAME: "postgres?currentSchema=workflow_api"
++      DB_USERNAME: postgres
++      DB_PASSWORD: ${SUBSYSTEM_DB_PASSWORD:postgres}
++      SPRING_FLYWAY_SCHEMAS: workflow_api
++      SPRING_FLYWAY_DEFAULT_SCHEMA: workflow_api
++      KAFKA_BOOTSTRAP_SERVERS: e5-qa-kafka:29092
++      KAFKA_TOPIC_WORKFLOW_UPDATES: workflow-api-updates-local
++      KAFKA_TOPIC_DLQ: workflow-api-updates-dlq-local
++      KAFKA_TOPIC_AUDIT_EVENTS: workflow-api-audit-events-local
++      KAFKA_TOPICS_LEGACY_ENABLED: "false"
++      WEBHOOK_SERVICE_TOPIC: webhook-requests-local
++      # Never resolved: an explicit JWKS URI stops start-up discovery against a real issuer.
++      AUTH0_ISSUER_URI: http://e5-qa-issuer.local/
++      AUTH0_JWKS_URI: http://e5-qa-issuer.local/jwks
++      AUTH0_AUDIENCE: workflow-api-qa
++      APP_JWT_DECODER: custom
++      WORKFLOW_SECURITY_LOCAL_DEV_BYPASS_JWT: "false"
++      APP_JWT_PUBLIC_KEY_PEM: ${WORKFLOW_API_JWT_PUBLIC_KEY_PEM}
++      # Point at interface-service when it is started alongside; submissions fail without it.
++      PLATFORM_GRAPHQL_URL: http://interface-service:50051/v1/api
++      PLATFORM_AUDIENCE: platform-local
++      # Outbound OAuth to the platform is switched off with a JVM option: setting the
++      # PLATFORM_OAUTH2_ENABLED variable makes v1.5.0 fail at start-up ("No setter found
++      # for property: oauth2-enabled").
++      JAVA_OPTS: -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -Dplatform.oauth2.enabled=false
++      PLATFORM_TOKEN_URI: http://e5-qa-issuer.local/token
++      AWS_REGION: us-east-1
++      AWS_ACCESS_KEY_ID: local
++      AWS_SECRET_ACCESS_KEY: local
++      FILE_SERVICE_BUCKET: e5-qa-local-files
++      NEOS_BASE_URL: http://neos.local
++      NEOS_API_KEY: local
++    dependsOn:
++      - postgres
++      - kafka

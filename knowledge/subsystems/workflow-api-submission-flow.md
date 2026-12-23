@@ -4,11 +4,11 @@ name: Workflow API, the submission pipeline
 owner: workflow-api
 repo: e5-platform-ss-workflow-api
 branch: release/v1.5.0
-commit: 3ae06f0
+commit: 6665d83
 deployed_in_qa: v1.4.2
 deployment_lag: release/v1.5.0 available, v1.4.2 running
 provenance: code, read in full by a survey agent on 2026-12-16; 12 citations spot-checked by a second read
-verified: 2026-12-16
+verified: 2026-12-23
 ---
 
 # Workflow API: the submission pipeline
@@ -143,7 +143,7 @@ Order: attachments first, then the configured transformation
   `workflow`, `taskId`, `status[]`, `dateRange{from,to}`, `pageNumber` (default 1),
   `pageSize` (1 to 100, default 10). Either `taskId`, or both `client` and `workflow`. Range
   at most 30 days; default is the last 30 days. Native SQL in
-  `domain/task/TaskRepositoryImpl.java:41-279`.
+  `domain/task/TaskRepositoryImpl.java:53-291`.
 
 ## Behaviour to know before changing this path
 
@@ -164,7 +164,7 @@ Facts about today's code. None has been reviewed with the owners.
    (`inbound/controller/SubmissionController.java:78`).
 5. **The platform call is inside the database transaction** (up to 30 s with a connection held).
 6. **`/v2/tasks` reads run id and correlation id from the transformed payload**, not from
-   their columns, so they are usually empty (`domain/task/TaskRepositoryImpl.java:246-248`).
+   their columns, so they are usually empty (`domain/task/TaskRepositoryImpl.java:258-260`).
 7. **In `DOMAIN_EVENTS` mode, reserved top-level keys are lost from the payload:**
    `taskPayload, correlationId, workflowName, clientName, variantName, configVersion`
    (`inbound/controller/dto/WorkflowSubmitRequest.java:37-57`).

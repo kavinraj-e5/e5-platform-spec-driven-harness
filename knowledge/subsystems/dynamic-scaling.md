@@ -3,8 +3,8 @@ type: subsystem
 name: Dynamic Scaling Service (DSS)
 repo: e5-ss-dynamic-scaling-service
 repo_path: platform-whole-context/subsystem-workflow-interaction-support/e5-ss-dynamic-scaling-service
-branch: release/v1.3.3
-commit: 98d8227
+branch: release/v1.3.4
+commit: bc2336e
 language: java
 build: gradle
 deployment: dynamic-scaling-service-ss
@@ -16,9 +16,9 @@ health: http /actuator/health (and /health/liveness, /health/readiness)
 calls: [deployment-mgmt, task-manager, workflow-manager]
 called_by: [task-reader]
 provenance: code
-verified: 2026-10-04
+verified: 2026-12-23
 deployed_in_qa: v1.1.2
-deployment_lag: release/v1.3.3 available, v1.1.2 running
+deployment_lag: release/v1.3.4 available, v1.1.2 running
 prose_reviewed_at_commit: b0faafd
 ---
 
@@ -93,22 +93,35 @@ never Queue, Router or Worker.
 
 ## The scaling algorithm
 
-**Stage 1 — decide the replica count** (`service/ScalingEstimatorService.java:50`, triggered by the
-the workload topic batch). Inputs: the workload list in the Kafka message, `GetScalingInfo` over gRPC
+**Stage 1 — decide the replica count** (`service/ScalingEstimatorService.java:52`, triggered by the
+the workload topic batch and, with an empty workload list, by `CredentialBasedPlanningScheduler` —
+`scheduler/CredentialBasedPlanningScheduler.java:75` — for new credential-based subscriptions and on a
+credential count change). Since v1.3.4 `evaluate` returns the ids of the deployment versions that got a
+SCALE_DOWN request; only that scheduler uses the result, to repeat those evaluations up to
+`scale-engine.poll.consecutive-scale-down-count` times (`:76-81` there). Inputs: the workload list in the Kafka message, `GetScalingInfo` over gRPC
 (current/min/max replicas, `vqName`, `appExecutionTime`, credential pool), the in-memory credential
 cache, and `CheckDssSubscription`. Decision ladder, in order:
 
-1. min == max ⇒ dynamic scaling disabled, skip (`:82-85`).
-2. credential starvation: `totalResourceCount < currentReplicas && minReplicas < currentReplicas`
-   ⇒ SCALE_DOWN to `max(minReplicas, totalResourceCount)` (`:93-110`).
-3. `overrideToMaxReplicas` meta flag (set by `task-reader`) ⇒ go to `maxReplicas`, clamped by the
-   credential cap (`:111-130`, `:271-284`).
-4. **no tasks for the app ⇒ SCALE_DOWN to `minReplicas`** (`:134-151`).
-5. otherwise `MinimalPodScheduler.calculatePod(...)` clamped to [min, max], then capped by available
-   credentials (`:153-155`, `:286-328`).
-6. direction = `targetPodCount > currentReplicas ? SCALE_UP : SCALE_DOWN`; equal ⇒ no-op. One
+1. `currentReplicas > maxReplicas` ⇒ SCALE_DOWN to `min(maxReplicas, totalResourceCount)`
+   (`:88-91`, `:279-300`). The earlier `min == max ⇒ skip` rung is no longer in this method at v1.3.4;
+   min == max deployments are the credential-based ones planned by `CredentialBasedPlanningScheduler`.
+2. credential starvation: `totalResourceCount < currentReplicas` ⇒ SCALE_DOWN to
+   `totalResourceCount`, which may be below the configured `minReplicas`; the `minReplicas` used by
+   the later rungs is `min(minReplicas, totalResourceCount)` (`:99-117`).
+3. `maintainMinReplicas` meta flag (new in v1.3.4; set by `CredentialBasedPlanningScheduler` for
+   task-based deployments on a credential count change,
+   `scheduler/CredentialBasedPlanningScheduler.java:97-99`) ⇒ SCALE_UP to `minReplicas` when below it,
+   otherwise nothing (`:118-134`).
+4. `overrideToMaxReplicas` meta flag (set by `task-reader`, and by `CredentialBasedPlanningScheduler`
+   for credential-based deployments) ⇒ go to `maxReplicas`, clamped by the credential cap
+   (`:135-154`, `:305-346`).
+5. **no tasks for the app ⇒ scale to `minReplicas`** (SCALE_DOWN, or SCALE_UP when below it;
+   `:156-175`).
+6. otherwise `MinimalPodScheduler.calculatePod(...)` clamped to [min, max], then capped by available
+   credentials (`:177-179`, `:348-393`).
+7. direction = `targetPodCount > currentReplicas ? SCALE_UP : SCALE_DOWN`; equal ⇒ no-op. One
    `ProcessDssTaskRequest` per app with `status = SCALING_PENDING`, batched into one `createDssTask`
-   (`:157-195`).
+   (`:181-219`, `:399-415`).
 
 `MinimalPodScheduler` (`algorithm/MinimalPodScheduler.java`) binary-searches the number of extra
 pods, checking feasibility with a backtracking pack keyed on
@@ -171,8 +184,8 @@ which is about `interface` only.
 - `build.gradle:10` says `version = '1.3.2'` on branch `release/v1.3.2`.
 
 **Code-level landmarks:**
-- `service/ScalingEstimatorService.java:50-196` — the whole decision ladder
-- `service/ScalingEstimatorService.java:392-402` — the deadline/processingTime defect
+- `service/ScalingEstimatorService.java:52-224` — the whole decision ladder
+- `service/ScalingEstimatorService.java:417-427` — the deadline/processingTime defect
 - `algorithm/MinimalPodScheduler.java:247-346` — the bin-packing search and its `maxReplicas` fallback
 - `service/ScaleEngineProcessor.java:251-267`, `:428-456` — the delta formula and the emitted command
 - `grpc/DssGrpcClient.java:38-39` — the single gRPC dependency

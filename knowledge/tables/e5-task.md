@@ -4,13 +4,13 @@ name: e5_task
 owner: akst
 repo: e5-platform-core
 repo_path: platform-whole-context/platform-workflow-building/platform-core
-branch: release/v1.10.3
-commit: f482b85a
+branch: release/v1.10.4
+commit: 32aa3f8f
 schema: ${dbconfig.schemaName} (interpolated at query build time)
 ddl_source: Hibernate @Entity — no Flyway, no Liquibase, no committed DDL
 dequeue_sql_source: StateService-1.2.8.jar e5/stateservice/service/TaskProcessor.buildQuery
 provenance: code
-verified: 2026-10-04
+verified: 2026-12-23
 prose_reviewed_at_commit: a5f3c031
 ---
 
@@ -22,48 +22,53 @@ The **only** table AKST owns. One row per delegated task. It is created by Hiber
 (`src/main/java/com/e5/platform/core/wre/engine/E5WorkflowEngine.java:429-434`) is what brings the
 table into existence. **There is no DDL artefact to review in any repo.**
 
-Entity: `src/main/java/com/e5/platform/core/akst/model/Task.java:40-88`, extending
+Entity: `src/main/java/com/e5/platform/core/akst/model/Task.java:40-92`, extending
 `e5.stateservice.model.E5State<Task>` which contributes `created_date_time` / `updated_date_time`.
 
 ## Columns
 
 | Column (quoted exactly as declared) | Java type | Null | Notes |
 |---|---|---|---|
-| `"taskId"` | `Long` | no | `@Id @GeneratedValue(IDENTITY)`, `updatable=false` (`Task.java:48-51`) |
-| `"taskVQ"` | `String` | no | virtual-queue name; the dequeue key (`Task.java:52-53`) |
+| `"taskId"` | `Long` | no | `@Id @GeneratedValue(IDENTITY)`, `updatable=false` (`Task.java:49-52`) |
+| `"taskVQ"` | `String` | no | virtual-queue name; the dequeue key (`Task.java:53-54`) |
 | `"priority"` | `Long` | no | lower sorts first; **defaults to `Long.MAX_VALUE`** when the envelope omits it (`AkstService.java:344`) |
 | `"deadline"` | `Long` | no | epoch millis as a bare `Long`; **defaults to `Long.MAX_VALUE`** (`AkstService.java:343`) |
 | `"taskType"` | `String` | no | `InvokeFunctionBlock` \| `RequestIntervention` \| a UIA name |
 | `"namespace"` | `String` | no | home namespace, from `taskInfo.namespace` |
-| `"taskIdentifier"` | `String(36)` | yes | **the correlation id** — carries `taskInfo.taskId`; indexed (`Task.java:62-63`) |
-| `"taskDeferTime"` | `Instant` | yes | `timestamp(6) without time zone`; `@ColumnDefault("'0001-01-01 00:00:00'")` (`Task.java:64-66`) |
+| `"taskIdentifier"` | `String(36)` | yes | **the correlation id** — carries `taskInfo.taskId`; indexed (`Task.java:63-64`) |
+| `"taskDeferTime"` | `Instant` | yes | `timestamp(6) without time zone`; `@ColumnDefault("'0001-01-01 00:00:00'")` (`Task.java:65-67`) |
 | `"taskStatus"` | `TaskStatus` | no | `@Enumerated(STRING)`: `CREATED`, `PICKED`, `COMPLETED`, `CANCELLED` |
 | `"taskPayload"` | `byte[]` `@Lob` | yes | serialised `FunctionBlockTaskData` |
 | `"metaInfo"` | `byte[]` `@Lob` | yes | serialised `MetaInfo` — the create envelope's routing path, stored unflipped (`AkstService.java:164-165`) |
 | `"taskResponse"` | `byte[]` `@Lob` | yes | the worker's `fbPayload` on completion |
 | `picked_date_time` | `Instant` | yes | **unquoted**, snake_case — the only column that is; written on dequeue (`AkstService.java:285`) |
-| `filters` | `Map<String,String>` jsonb | yes | **unquoted** in `@Column`, but the dequeue SQL references it as `t."filters"`; `@JdbcTypeCode(SqlTypes.JSON)` (`Task.java:86-88`) |
+| `"executionTime"` | `Long` | yes | how long the task may stay `PICKED`, in ms; null ⇒ the expiry sweeper skips it (`Task.java:85-87`) |
+| `filters` | `Map<String,String>` jsonb | yes | **unquoted** in `@Column`, but the dequeue SQL references it as `t."filters"`; `@JdbcTypeCode(SqlTypes.JSON)` (`Task.java:90-92`) |
 | `created_date_time` | `Instant` | — | from `E5State` |
 | `updated_date_time` | `Instant` | — | from `E5State`; used as the completion timestamp (`AkstService.java:94`, `:136`) |
 
-Note the inconsistent quoting: twelve columns are declared with embedded double quotes (so Postgres
+Note the inconsistent quoting: thirteen columns are declared with embedded double quotes (so Postgres
 stores them case-sensitively — `"taskVQ"`, not `taskvq`), while `picked_date_time` and `filters` are
 not. Any hand-written SQL must quote the former and must not quote the latter.
 
 ## Indexes
 
-Declared on the entity (`Task.java:40-46`) — five, all single-column:
+Declared on the entity (`Task.java:40-47`) — six: four single-column and two composite. `idx_task_deadline`
+(`"deadline"` alone) was replaced by the two composite indexes at `32aa3f8f`:
 
 | Index | Column |
 |---|---|
 | `idx_task_priority` | `"priority"` |
-| `idx_task_deadline` | `"deadline"` |
+| `idx_task_poll_order` | `"taskVQ"`, `"taskStatus"`, `"deadline"`, `"priority"`, `created_date_time` |
+| `idx_task_vq_status_defer` | `"taskVQ"`, `"taskStatus"`, `"taskDeferTime"` |
 | `idx_task_createdat` | `created_date_time` |
 | `idx_task_taskvq` | `"taskVQ"` |
 | `idx_task_taskIdentifier` | `"taskIdentifier"` |
 
-**There is no composite index matching the dequeue predicate** (`"taskVQ"`, `"taskStatus"`,
-`"taskDeferTime"`) and **no index on `"taskStatus"` or `"taskDeferTime"` at all**. There is also no
+**`idx_task_vq_status_defer` now matches the dequeue predicate** (`"taskVQ"`, `"taskStatus"`,
+`"taskDeferTime"`); before `32aa3f8f` there was no composite index and no index on `"taskStatus"` or
+`"taskDeferTime"` at all. Like the table, the indexes exist only as entity annotations — there is no
+migration, so whether an existing database has them depends on Hibernate schema update. There is still no
 GIN index on `filters`, which the dequeue uses with the jsonb containment operator `@>`. The one
 index on `created_date_time` serves a column the dequeue never reads.
 
@@ -139,7 +144,7 @@ The predicate is `>=`, so a row is only visible while its `taskDeferTime` is sti
 `AkstService.createTask` therefore defaults it to `9999-12-31T23:59:59Z`
 (`AkstService.java:38`, `:344`) so untouched tasks are always eligible. The same `>`-into-the-future
 convention appears in `AkstInMemoryTaskStore.getCreatedAndPickedTasks`
-(`AkstInMemoryTaskStore.java:54`, `:57`). The column's own `@ColumnDefault` is
+(`AkstInMemoryTaskStore.java:62`, `:65`). The column's own `@ColumnDefault` is
 `'0001-01-01 00:00:00'`, which is the opposite. See
 task-defer-time-default-is-contradictory (archived).
 

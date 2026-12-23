@@ -3,8 +3,8 @@ type: subsystem
 name: Credential Monitor
 repo: e5-platform-ss-credential-monitor
 repo_path: platform-whole-context/subsystem-workflow-interaction-support/e5-platform-ss-credential-monitor
-branch: release/v1.1.1
-commit: 2c003da
+branch: release/v1.1.2
+commit: 1370fb4
 language: java
 build: gradle
 deployment: e5-platform-ss-credential-monitor-pl-subsystem
@@ -16,10 +16,10 @@ health: none
 calls: [deployment-mgmt, workflow-ops, event-store, task-manager]
 called_by: [workflow-ops]
 provenance: code
-verified: 2026-10-04
+verified: 2026-12-23
 deployed_in_qa: v1.1.0
 prose_reviewed_at_commit: d60378f
-deployment_lag: release/v1.1.1 available, v1.1.0 running
+deployment_lag: release/v1.1.2 available, v1.1.0 running
 ---
 
 # Credential Monitor
@@ -80,7 +80,7 @@ that does not exist** — the Gradle manifest block wins.
 - Kafka produce → `taskManager.topics.command` (`TaskHandler.java:50,109`); source topic
   hardcoded `"e5-platform-ss-interface-inbound"` (`SourceDestinationResolver.java:15`)
 - Kubernetes API → `CoreV1Api.listNamespacedEventCall(..., fieldSelector="involvedObject.kind=Pod",
-  watch=true)` wrapped in `Watch.createWatch` (`KubernetesPodsMonitor.java:265-284`), **SSL
+  watch=true)` wrapped in `Watch.createWatch` (`KubernetesPodsMonitor.java:267-286`), **SSL
   verification disabled** (`:85`)
 - AWS SQS → `sendMessage` to `ccsMonitorConfig.sqsQueueName` (`:243`)
 - JDBC → a **read-only liveness probe against someone else's Postgres**
@@ -125,7 +125,7 @@ accepts only `fbName == "HEALTH"`. It is never Initiator, Router, Queue or Reade
 Staleness is decided purely by comparing timestamps:
 
 1. Watch `CoreV1Event` in `ccsMonitorConfig.kubeNamespace`, filtered to Pod-involved events,
-   resuming from `lastResourceVersion` (`KubernetesPodsMonitor.java:117,265-284`).
+   resuming from `lastResourceVersion` (`KubernetesPodsMonitor.java:119,265-284`).
 2. Eligibility (`:205-209`): pod name **contains `"fb-worker"`** AND `event.reason` ∈
    {`BackOff`, `Killing`, `SuccessfulDelete`, `Pulled`, `Pulling`}
    (`KubeMonitorEventsEnum.java:4-8`). `Pulled`/`Pulling` fire on **(re)start**, which is the
@@ -145,10 +145,10 @@ release requests are expected and must be tolerated downstream.
 **Failure modes:**
 - **Silent death of the reclamation loop.** After 3 failed watch reconnects (5 min apart for
   `ApiException`, 3 min for anything else) the loop throws `PlatformMonitorException`
-  (`KubernetesPodsMonitor.java:148,151-159`), the exception escapes the `Runnable`
+  (`KubernetesPodsMonitor.java:155,163-165`), the exception escapes the `Runnable`
   (`SchedulerTasks.java:84`), `ScheduledExecutorService` swallows it, **nothing restarts the
   watch, and there is no probe to notice** — see next bullet. HTTP 410 Gone is handled by
-  resetting `resourceVersion` and reconnecting immediately (`:140-143`).
+  resetting `resourceVersion` and reconnecting immediately (`:147-150`).
 - **No health check exists.** No HTTP endpoint, no gRPC health service, and the shared Helm
   chart defines **no `livenessProbe` and no `readinessProbe`**. A dead credential loop in a
   live pod is invisible.
@@ -174,7 +174,7 @@ release requests are expected and must be tolerated downstream.
   `MonitorServiceImplTest.java:48`). Effective coverage: zero.
 
 **Code-level landmarks:**
-- `service/monitors/KubernetesPodsMonitor.java:111-225` — the entire reclamation algorithm
+- `service/monitors/KubernetesPodsMonitor.java:113-227` — the entire reclamation algorithm
 - `service/monitors/CCSCredentialMonitor.java:87-112` — the ledger-mirroring stream
 - `client/MonitoringClientImpl.java:225-259` — the three DMS credential rpcs
 - `grpc/GrpcServer.java:34-73` — job wiring; the only place `enabled`/`delayInMinutes` are consumed

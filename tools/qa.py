@@ -5,6 +5,8 @@
     e5 qa run <changeset> <repo>              the suite on the change-set worktree
     e5 qa status <changeset>                  what ran, and what it found
     e5 qa check <changeset>                   exit 0 only if the change set may ship
+    e5 qa suite                               put the QA team's container suite under qa/suite, with the harness's additions
+    e5 qa gradle <changeset|-> <gradle args>  run a suite task with Java 21, credentials and change-set worktrees wired in
 
 The agent does not guess a build command: the toolchain resolver is tools/check_compiles.py's
 (JDK by the repo's declared level, host Maven or a container, the Gradle wrapper), so a repo that
@@ -145,13 +147,138 @@ def status(changeset: str) -> dict:
     return {"changeset": changeset, "repos": repos, "accepted": accepted, "problems": problems}
 
 
+SUITE_URL = "https://github.com/element5inc/e5-platform-support-suite.git"
+SUITE_BRANCH = "subsystem-automation"
+SUITE = Path(os.environ.get("E5_QA_SUITE", W.KB / "qa" / "suite"))
+ADDITIONS = W.KB / "qa" / "additions"
+LOCAL = "e5-harness"                 # local branch: upstream tip + the harness's additions
+# harness repo id -> the suite's service name, where they differ
+_SUITE_NAME = {"interface": "platform-interface"}
+_PORTS = (5433, 9092, 8091)
+_ID = ["-c", "user.name=e5-harness", "-c", "user.email=e5-harness@localhost"]
+
+
+def _git(*a, env=None):
+    return subprocess.run(["git", "-C", str(SUITE), *a], env=env, capture_output=True, text=True)
+
+
+def _apply_additions() -> list[str]:
+    """Copy what the harness has written for the suite and upstream has not merged yet
+    (qa/additions/<name>/): test sources, a service entry, the report class map."""
+    done = []
+    for add in sorted(p for p in ADDITIONS.iterdir() if p.is_dir()) if ADDITIONS.is_dir() else []:
+        if (add / "src").is_dir():
+            shutil.copytree(add / "src", SUITE / "src", dirs_exist_ok=True)
+        frag, topo = add / "services.yaml", SUITE / "src/test/resources/subsystem-services.yaml"
+        if frag.is_file() and f"\n  {add.name}:\n" not in topo.read_text():
+            topo.write_text(topo.read_text().rstrip("\n") + "\n\n" + frag.read_text())
+        cm, target = add / "class-map.json", SUITE / "src/test/resources/qa-report-class-to-component.json"
+        if cm.is_file() and target.is_file():
+            target.write_text(json.dumps({**json.loads(target.read_text()), **json.loads(cm.read_text())}, indent=2) + "\n")
+        done.append(add.name)
+    return done
+
+
+def suite() -> int:
+    """Put the QA team's container suite under qa/suite and make it ready to run.
+
+    The local branch `e5-harness` is the upstream tip plus the harness's own additions as one
+    local commit. It is rebuilt on every sync. A clone that is on another branch, or has
+    uncommitted work (scenarios being written for a change set), is only fetched: nothing
+    of the user's is ever overwritten. The token travels in the environment."""
+    import credentials
+    env = {**os.environ, **credentials.git_env()}
+    if not (SUITE / ".git").exists():
+        SUITE.parent.mkdir(parents=True, exist_ok=True)
+        r = subprocess.run(["git", "clone", "--branch", SUITE_BRANCH, SUITE_URL, str(SUITE)],
+                           env=env, capture_output=True, text=True)
+    else:
+        r = _git("fetch", "--prune", SUITE_URL, f"+refs/heads/{SUITE_BRANCH}:refs/remotes/origin/{SUITE_BRANCH}", env=env)
+    if r.returncode:
+        print(f"QA suite NOT available: {r.stderr.strip()[-300:]}"); return 1
+    branch = _git("branch", "--show-current").stdout.strip()
+    dirty = bool(_git("status", "--porcelain").stdout.strip())
+    if dirty or branch not in (LOCAL, SUITE_BRANCH):
+        print(f"QA suite fetched, not updated: qa/suite is on '{branch}'" + (" with uncommitted work" if dirty else "")
+              + f". To rebuild: commit that work, then `git -C qa/suite checkout {LOCAL}` and run this again.")
+    else:
+        _git("checkout", "-q", "-B", LOCAL, f"origin/{SUITE_BRANCH}")
+        added = _apply_additions()
+        if _git("status", "--porcelain").stdout.strip():
+            _git("add", "-A"); _git(*_ID, "commit", "-q", "-m", "harness additions, not yet upstream: " + ", ".join(added))
+        tip = _git("log", "-1", "--format=%h %ad", "--date=short", f"origin/{SUITE_BRANCH}").stdout.strip()
+        print(f"QA suite ready: qa/suite on '{LOCAL}' = upstream {SUITE_BRANCH} ({tip})"
+              + (f" + harness additions: {', '.join(added)}" if added else ""))
+    # The suite's build fails when config/local.properties is absent (its loader returns a map
+    # with no getProperty). An empty file is enough; every value comes from the environment.
+    lp = SUITE / "config" / "local.properties"
+    if not lp.exists():
+        lp.write_text("# created by the e5 harness; values are passed in the environment by `e5 qa gradle`\n")
+    import socket
+    busy = [p_ for p_ in _PORTS if socket.socket().connect_ex(("127.0.0.1", p_)) == 0]
+    jdk21 = CC._host_jdks().get(21)
+    runtime = shutil.which("docker") or shutil.which("podman")
+    print(f"  java 21: {jdk21 or 'MISSING'} | container runtime: {runtime or 'MISSING'} | "
+          + (f"host ports in use (the suite needs them free): {busy}" if busy else "ports 5433 9092 8091 free"))
+    return 0
+
+
+def _test_key() -> tuple[Path, str]:
+    """A throwaway RSA key pair for workflow-api scenarios, kept outside every repo. The
+    service verifies test tokens with the public half; no identity provider is involved."""
+    key = Path.home() / ".e5" / "qa" / "workflow-api-test-key.pem"
+    if not key.is_file():
+        key.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048",
+                        "-out", str(key)], check=True, capture_output=True)
+        key.chmod(0o600)
+    der = subprocess.run(["openssl", "pkey", "-in", str(key), "-pubout", "-outform", "DER"],
+                         check=True, capture_output=True).stdout
+    import base64
+    return key, base64.b64encode(der).decode()
+
+
+def gradle(changeset: str, args: list[str]) -> int:
+    """Run a suite Gradle task with everything it needs passed in the environment: Java 21,
+    the container runtime, JFrog credentials for image builds, the workflow-api test key, and
+    for a change set, each of its worktrees as the source of that service. Nothing is written
+    into the suite's config, so no credential lands in a file."""
+    if not (SUITE / "gradlew").is_file():
+        print("no QA suite at qa/suite; run: ./e5 qa suite"); return 1
+    env = dict(os.environ)
+    jdk21 = CC._host_jdks().get(21)
+    if jdk21:
+        env["JAVA_HOME"] = str(jdk21)
+    if "SUBSYSTEM_CONTAINER_RUNTIME" not in env and shutil.which("docker"):
+        env["SUBSYSTEM_CONTAINER_RUNTIME"] = "docker"
+    jf = CC._jfrog_env()
+    if jf:
+        env.setdefault("ARTIFACTORY_CREDS_USR", jf["JFROG_USER"]); env.setdefault("ARTIFACTORY_CREDS_PSW", jf["JFROG_TOKEN"])
+    key, pub = _test_key()
+    env.setdefault("WORKFLOW_API_JWT_PRIVATE_KEY_FILE", str(key)); env.setdefault("WORKFLOW_API_JWT_PUBLIC_KEY_PEM", pub)
+    if changeset != "-":
+        trees = W.TREES / changeset
+        for wt in sorted(trees.iterdir()) if trees.is_dir() else []:
+            name = _SUITE_NAME.get(wt.name, wt.name).upper().replace("-", "_")
+            env[f"SUBSYSTEM_REPO_OVERRIDE_{name}"] = str(wt)
+            print(f"  {wt.name}: built from the change-set worktree {wt}")
+    return subprocess.call([str(SUITE / "gradlew"), "--no-daemon", *args], cwd=SUITE, env=env)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("run"); p.add_argument("changeset"); p.add_argument("repo"); p.add_argument("--baseline", action="store_true")
     for c in ("status", "check"):
         sub.add_parser(c).add_argument("changeset")
+    sub.add_parser("suite")
+    p = sub.add_parser("gradle"); p.add_argument("changeset", help="a change set id, or - for none")
+    p.add_argument("args", nargs=argparse.REMAINDER)
     a = ap.parse_args()
+    if a.cmd == "suite":
+        return suite()
+    if a.cmd == "gradle":
+        return gradle(a.changeset, a.args)
     if a.cmd == "run":
         r = run(a.changeset, a.repo, a.baseline)
         if not r["ran"]:

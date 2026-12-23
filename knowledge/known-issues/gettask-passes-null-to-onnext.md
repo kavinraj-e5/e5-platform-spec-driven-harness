@@ -4,8 +4,8 @@ severity: medium
 subject: getTask returns null to responseObserver.onNext when the queue is empty, which gRPC does not permit
 sources:
   - code: platform-core src/main/java/com/e5/platform/core/akst/service/TaskServiceGrpcImpl.java:212-228, :231-233
-  - code: e5-rf-fb-worker-core e5_rf_fb_worker_core/api/keywords.py:659, :673
-verified: 2026-10-02
+  - code: e5-rf-fb-worker-core e5_rf_fb_worker_core/api/keywords.py:684, :690
+verified: 2026-12-23
 ---
 
 # `getTask` hands `null` to `onNext` on an empty queue
@@ -50,7 +50,7 @@ A client cannot use `getTask` as a poll: it must call `isTaskAvailable` first an
 between the two calls (the probe takes no row lock — see
 [akst-dequeue-order-is-undocumented](akst-dequeue-order-is-undocumented.md)). Every known client
 does exactly that — `e5-rf-fb-worker-core` gates its fetch on
-`isTaskAvailable` (`api/keywords.py:659` then `:673`) — so the defect is masked by convention
+`isTaskAvailable` (`api/keywords.py:684` then `:690`) — so the defect is masked by convention
 rather than fixed, and it is a trap for any new client.
 
 Worse, the race is not benign in the other direction: when `isTaskAvailable` says yes and a

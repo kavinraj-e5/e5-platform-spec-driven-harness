@@ -181,4 +181,4 @@ rows:
     produced_at: src/main/java/com/e5/service/scaling/ScaleAppWorkerService.java:127 (also PodScaleDownService.java:263)
     handled_by: fb-worker
     site: e5_rf_fb_worker_core/api/keywords.py
-    line: 555   # dispatches on taskType == "fb-pod-scale-down" (re-read at 3537825, release/v2.0.1)
+    line: 577   # reads fbName off the platform task; dispatches on taskType == "fb-pod-scale-down" at :591, never on fbName (re-read at f9ad35c, release/v2.0.2)

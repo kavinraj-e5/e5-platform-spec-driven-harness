@@ -8,7 +8,7 @@ entity_file: e5-deployment-mgmt-service/src/main/java/com/e5/deploymentservices/
 pk: lock_id
 created_by: pre-Flyway baseline
 provenance: code
-verified: 2026-10-02
+verified: 2026-12-23
 ---
 
 # `credential_assignment_registry`
@@ -82,7 +82,7 @@ pod dies / restarts (BackOff|Killing|SuccessfulDelete|Pulled|Pulling)
 ## Gotchas
 
 - **A multi-lock reclamation writes `"a,b,c"` into the single `lock_id` field** of the
-  `CredentialReleasedEvent` (`KubernetesPodsMonitor.java:188-192`), so the HQL update matches
+  `CredentialReleasedEvent` (`KubernetesPodsMonitor.java:196-199`), so the HQL update matches
   **no row** when more than one lock is reclaimed at once. The SQS message, which does the real
   work, is unaffected — the ledger simply drifts.
 - The SQS send happens **before** the DMS write, so a DMS failure leaves a released lock still

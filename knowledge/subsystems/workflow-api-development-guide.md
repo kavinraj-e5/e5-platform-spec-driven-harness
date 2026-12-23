@@ -4,11 +4,11 @@ name: Workflow API, how to change it
 owner: workflow-api
 repo: e5-platform-ss-workflow-api
 branch: release/v1.5.0
-commit: 3ae06f0
+commit: 6665d83
 deployed_in_qa: v1.4.2
 deployment_lag: release/v1.5.0 available, v1.4.2 running
 provenance: code and the repository's CLAUDE.md, read by a survey agent on 2026-12-16; 8 citations spot-checked by a second read
-verified: 2026-12-16
+verified: 2026-12-23
 ---
 
 # Workflow API: how to change it
@@ -30,9 +30,9 @@ or `pom.xml`.
 | `service/<area>` | validation, schema, extraction, transformation, config merge, task, ordering, statusaction, retry, webhook, file |
 | `domain/<aggregate>` | JPA entity and its repository, side by side |
 | `integration/<system>` | platform (GraphQL), neos, s3, audit, dlq, notification |
-| `infrastructure/*` | filters, security, rate limit, exceptions, configuration, observability |
+| `infrastructure/*` | filters, security, rate limit, exceptions, configuration, observability, and `transaction/AfterCommitPublisher` (run a Kafka send after the commit) |
 | `common/constants` | `ErrorCode`, message texts |
-| `src/main/resources/db/migration` | Flyway migrations, `V1` to `V12` |
+| `src/main/resources/db/migration` | Flyway migrations, `V1` to `V13` |
 
 Stack: Spring Boot 3.2.0, Java 21, Maven, Lombok, Postgres, Kafka (`pom.xml:9-21`).
 
@@ -40,14 +40,19 @@ Stack: Spring Boot 3.2.0, Java 21, Maven, Lombok, Postgres, Kafka (`pom.xml:9-21
 
 - Build: `mvn clean package -DskipTests`. Tests: `mvn test`, one class with
   `mvn test -Dtest=<Class>`.
-- **Java 21 is required.** Run on 2026-12-16 with JDK 21 and Maven 3.9: `mvn test` compiled
-  and ran **261 tests in 40 classes, 0 failures**, in a few minutes, with no database, Kafka
-  or AWS. On the harness machine `mvn` is not on the PATH and the default Java is 17; the
+- **Java 21 is required.** Run on 2026-12-16 (at 3ae06f0) with JDK 21 and Maven 3.9:
+  `mvn test` compiled and ran 261 tests in 40 classes, 0 failures, in a few minutes, with no
+  database, Kafka or AWS. At 6665d83 Maven reports **296 tests**; that run was not repeated
+  when this page was updated on 2026-12-23. The commit adds five test files
+  (`AfterCommitPublisherTest`, `BufferFlushSchedulerTest`,
+  `StatusUpdateServiceStepOrderTest`, `StatusUpdateServiceStringOrderTest`,
+  `OrderingConfigDataTest`), so by file count 45 classes now run (55 test files less the ten
+  below). On the harness machine `mvn` is not on the PATH and the default Java is 17; the
   harness keeps Maven under `~/.e5/tools/` and JDK 21 under `~/.jdks/`, so set `JAVA_HOME`
   and call that Maven, with `-Dmaven.repo.local=$HOME/.e5/m2`.
 - The tests are plain unit tests: JUnit 5, Mockito, AssertJ, no Spring context, no
   database, no Kafka. Testcontainers and WireMock are in the pom but no live test uses them.
-- **Ten of the 50 test files are entirely commented out** (125 tests), so they compile to
+- **Ten of the 55 test files are entirely commented out** (125 tests), so they compile to
   nothing and never run: `WorkflowSecurityContextTest`, `RateLimitServiceTest`,
   `PayloadExtractorTest`, `SchemaServiceTest`, `NotificationServiceTest`,
   `WebhookControllerTest`, `DynamicPathControllerTest`, `PlatformGraphQLClientTest`,
@@ -88,7 +93,7 @@ put new tests in the package that mirrors the main code.
 
 This is the service's main extension pattern (six options already use it).
 
-1. Migration `V13__…sql`: a JSONB column on `workflows` and an override column on
+1. Migration `V14__…sql`: a JSONB column on `workflows` and an override column on
    `workflow_client_configs`. Copy `src/main/resources/db/migration/V12__add_neos_context_config.sql`.
 2. Entity fields: copy `domain/workflow/Workflow.java:100-102` and
    `domain/workflowconfig/WorkflowClientConfig.java:113-115`.
@@ -118,7 +123,7 @@ pattern at `:147-165`: audit, then throw `ValidationException`. The caller gets 
 4. Return it on GET: `domain/task/dto/TaskStatusResponse.java` and
    `service/task/TaskMapper.java:71-94`.
 5. Return it on `POST /v2/tasks`: the column list and the positional mapping in
-   `domain/task/TaskRepositoryImpl.java:70-90`, `:235-244`.
+   `domain/task/TaskRepositoryImpl.java:82-102`, `:247-256`.
 6. Send it to the platform only if the platform's mutation accepts it:
    `integration/platform/PlatformGraphQLClient.java:37-66`. That is a change in another
    service (`interface`) too.
@@ -142,6 +147,27 @@ pattern at `:147-165`: audit, then throw `ValidationException`. The caller gets 
 Usually no code: add or change a status-action rule in the workflow's config. For a new
 kind of action, a new audit event, a new dead-letter reason or a new notification, see the
 extension table in [workflow-api-status-updates](workflow-api-status-updates.md).
+
+### Change ordering
+
+Ordering is configuration first: `ordering_config` on the workflow, either a list of event
+names or a list of step objects (see "Ordering" in
+[workflow-api-status-updates](workflow-api-status-updates.md)). The code, as of 6665d83:
+
+| Class | Holds |
+|---|---|
+| `service/ordering/OrderingConfigData.java` | parsing and validation of the config (`:203-223`), the deliver / buffer / wrong-path decision for a step (`:86-115`) |
+| `service/ordering/OrderingStep.java`, `service/ordering/StepPathDecision.java` | one step of the graph; the three decisions |
+| `service/core/StatusUpdateService.java` | string-list path (`:277-327`), step path (`:410-478`), step expiry (`:493-530`), string-list expiry (`:715-740`) |
+| `service/core/BufferFlushScheduler.java` | the timer that expires buffered rows (`:41-67`) |
+| `domain/ordering/StateOrderBufferRepository.java` | buffer queries; step rows and string-list rows are kept apart by `step_id` (`:59-88`) |
+
+Rules the existing code follows: lock the task with `taskRepository.lockForOrdering` before
+reading step state (`service/core/StatusUpdateService.java:429`, `:500`); publish
+dead-letter events through `AfterCommitPublisher.run`, not directly (`:459-460`). Tests to
+copy: `src/test/java/com/company/workflow/service/core/StatusUpdateServiceStepOrderTest.java`,
+`src/test/java/com/company/workflow/service/core/StatusUpdateServiceStringOrderTest.java`,
+`src/test/java/com/company/workflow/service/ordering/OrderingConfigDataTest.java`.
 
 ## A change here may reach other services
 

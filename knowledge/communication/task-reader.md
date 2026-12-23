@@ -4,7 +4,7 @@ name: Task Reader
 repo: e5-task-reader
 repo_path: platform-whole-context/subsystem-workflow-interaction-support/e5-task-reader
 branch: release/v1.0.6
-commit: 83a1aad
+commit: 80a62a2
 language: java
 build: gradle
 deployment: "none in-repo — no Dockerfile target in a manifest, no deployment-configs/, no k8s yaml"
@@ -16,7 +16,7 @@ health: none
 calls: [akst]
 called_by: []
 provenance: code
-verified: 2026-10-02
+verified: 2026-12-23
 prose_reviewed_at_commit: ed82af4
 ---
 
@@ -34,8 +34,8 @@ looks empty".
 `@Entity`, no SQL, nothing), making scaling decisions, and exposing any API. It has **no inbound
 surface of any kind**: no REST, no gRPC server, no Kafka listener, no `@Scheduled`.
 
-**Entry points:** `src/main/java/com/e5/taskreader/TaskReader.java:14-17` —
-`ConfigsLoader.loadConfigs(); startTaskReader();`. Declared at `build.gradle:98`
+**Entry points:** `src/main/java/com/e5/taskreader/TaskReader.java:16-19` —
+`ConfigsLoader.loadConfigs(); startTaskReader();`. Declared at `build.gradle:112`
 (`mainClass = 'com.e5.taskreader.TaskReader'`) and in the jar manifest (`:110`).
 
 **Inbound:** none. The loop is hand-rolled:
@@ -46,7 +46,7 @@ closes the gRPC channel (`:86-108`).
 
 **Outbound:**
 - **gRPC → AKST `TaskService`**, plaintext, host/port from the `akstGrpc` config
-  (`TaskReaderService.java:39-42`). It generates stubs for all four RPCs but **calls only
+  (`TaskReaderService.java:43-46`). It generates stubs for all four RPCs but **calls only
   `peekTask`** (`:151`) — `getTask`, `isTaskAvailable` and `healthCheck` are never invoked.
   **No deadline is set**, so a hung AKST stalls the single poll thread indefinitely.
 - **Kafka → one topic**, `kafka.dssTopic` (`service/TaskAction.java:20`, send at `:31`
@@ -56,10 +56,10 @@ closes the gRPC channel (`:86-108`).
   (`model/ScalingEstimatorRequest.java:15-18`).
 
 **Data owned:** none. The only state is two in-memory counters,
-`emptyTaskCount` and `grpcUnavailableCount` (`TaskReaderService.java:26-27`), lost on restart.
+`emptyTaskCount` and `grpcUnavailableCount` (`TaskReaderService.java:30-31`), lost on restart.
 
 **Config keys:** read from a `.env` in the working directory, where **each env var's value is a whole
-YAML/JSON map** parsed into a typed class (`config/ConfigsLoader.java:126-136`). Four composite
+YAML/JSON map** parsed into a typed class (`config/ConfigsLoader.java:168-178`). Four composite
 variables — nothing is a conventional one-key-per-var env:
 
 | Env var | Nested keys |
@@ -88,7 +88,7 @@ service in this scope whose role name matches its behaviour exactly.
 
 `metaInfo` carries exactly two keys — `deploymentVersionId` and `overrideToMaxReplicas`
 (`:243-248`) — which are exactly the two DSS reads
-(`e5-ss-dynamic-scaling-service/.../ScalingEstimatorService.java:69`, `:237`). The workload mapping
+(`e5-ss-dynamic-scaling-service/.../ScalingEstimatorService.java:71`, `:237`). The workload mapping
 (`convertToDssTaskInfo`, `:231-241`) copies `taskId, taskStatus, taskVq, createdAt, priority,
 deadline, fbName`.
 
@@ -97,7 +97,7 @@ deadline, fbName`.
   service reports that as "empty queue", which DSS reads as "idle":
   peek-task-is-empty-unless-a-feature-flag-is-on (archived).
 - **A Kafka publish failure silently drops that poll's snapshot.** `TaskAction.java:35-38` rethrows,
-  `TaskReaderService.java:133-135` logs and continues. No retry, no DLQ, no buffering:
+  `TaskReaderService.java:138-140` logs and continues. No retry, no DLQ, no buffering:
   scaling-signal-is-dropped-on-consumer-rebalance (archived).
 - **No gRPC deadline, no circuit breaker, no retry library.** The escalation counter is the entire
   degradation strategy — and it is **never reset on the failure path**, nor on a successful-but-empty
@@ -106,7 +106,7 @@ deadline, fbName`.
   `main()` and the container exits, relying on a k8s restart policy this repo does not configure.
 - No signal handling and no graceful drain.
 - The whole parsed config is logged at INFO on every startup, including broker addresses and
-  deployment ids (`config/ConfigsLoader.java:130`).
+  deployment ids (`config/ConfigsLoader.java:172`).
 - A missing `.env` fails late and unclearly: `loadDotenv` uses
   `.ignoreIfMissing().ignoreIfMalformed()` (`:28-33`), so the failure surfaces as a generic
   "Exception Occurred during read from Config File" or a bean-validation message. One wrapper even
@@ -115,7 +115,7 @@ deadline, fbName`.
 - The Dockerfile copies only `build.gradle` and `./src` (`Dockerfile:14-15`) — **not
   `settings.gradle`, `gradle/` or `gradlew`** — so the image builds with the base image's Gradle and
   no `rootProject.name`.
-- `build.gradle:20` says `version '1.0.5'` on branch `release/v1.0.5` (it said 1.0.4 until commit 83a1aad fixed it).
+- `build.gradle:20` says `version '1.0.6'` on branch `release/v1.0.6` (bumped from 1.0.5 in commit 80a62a2; it said 1.0.4 until commit 68bf640).
 
 **The contract with DSS is duplicated, not shared.** `ScalingEstimatorRequest` and `AkstWorkload`
 exist as byte-identical classes in both repos
@@ -125,11 +125,11 @@ with no shared artifact and no schema. Its `task.proto` is also a third divergen
 three-divergent-copies-of-task-proto (archived).
 
 **Code-level landmarks:**
-- `service/TaskReaderService.java:113-135` — the loop
-- `service/TaskReaderService.java:141-192` — the four-case decision table
-- `service/TaskReaderService.java:152` — the single `peekTask` call, no deadline
+- `service/TaskReaderService.java:117-139` — the loop
+- `service/TaskReaderService.java:146-197` — the four-case decision table
+- `service/TaskReaderService.java:160` — the single `peekTask` call, no deadline
 - `service/TaskAction.java:20-38` — the publish and its silent-loss path
-- `config/ConfigsLoader.java:80-136` — the composite-env config mechanism
+- `config/ConfigsLoader.java:116-172` — the composite-env config mechanism
 - `src/main/proto/task.proto:71-76` — its own copy of `TaskService`
 
 **Known divergences:**

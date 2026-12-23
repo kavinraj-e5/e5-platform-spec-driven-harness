@@ -61,8 +61,8 @@ good. The gaps against the principles are listed at the end; do not copy a gap.
 | Topic | Convention | Evidence |
 |---|---|---|
 | What the developer supplies | named Robot keywords the library calls at fixed points; the library owns the task loop | `api/decorators.py:127,138,158` |
-| Naming | file-name prefixes enforced by lint rules | `rules/__init__.py:12-47` |
-| Errors | the developer reports a business error with a structured code through a keyword; the library formats the reply | `api/keywords.py:233-259` |
+| Naming | file-name prefixes enforced by lint rules | `rules/__init__.py:13-48` |
+| Errors | the developer reports a business error with a structured code through a keyword; the library formats the reply | `api/keywords.py:261-287` |
 | Configuration | environment variables, with defaults | `conf/settings.py:22-41` |
 
 ### workflow-config and devops-pipeline (for workflow teams and DevOps). Repo `platform-delivery/*`

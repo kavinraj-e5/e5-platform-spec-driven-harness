@@ -1,9 +1,9 @@
 ---
 type: quality
 name: Test tooling - how each level is run
-provenance: run on the harness machine 2026-12-21 (workflow-api baseline, container start, five scenarios); e5-platform-support-suite read at branch subsystem-automation (acbc4c7) and others; repo inventory from the checkouts under platform/
+provenance: run on the harness machine 2026-12-21 and 2026-12-23 (workflow-api baseline, container start, five scenarios through the wrapper); e5-platform-support-suite read at branch subsystem-automation (acbc4c7, then 8cc6c59) and others; repo inventory from the checkouts under platform/
 status: verified where marked "run"; the rest read, not run
-verified: 2026-12-21
+verified: 2026-12-23
 ---
 
 # Test tooling
@@ -34,51 +34,110 @@ To run one new test alone, use the repo's build tool in the worktree with the sa
 
 ## Levels 2 and 3: the container suite
 
-Repository `element5inc/e5-platform-support-suite`, branch `subsystem-automation`. On the
-harness machine it is cloned beside the harness at `../e5-platform-support-suite`. It is a
-Gradle project (Java 21) with an in-repo library, `qa-subsystem-lib`.
+The QA team's suite is the repository `element5inc/e5-platform-support-suite`, branch
+`subsystem-automation`: a Gradle project (Java 21) with an in-repo library,
+`qa-subsystem-lib`. It builds each service from a git ref or a local folder into a
+container, starts it with real Kafka and Postgres and a scripted gRPC mock, and runs JGiven
+scenarios that call the service and check the response, the database rows, the Kafka
+messages and the gRPC calls the service made.
 
-What it does: builds each service from a git ref **or a local folder** into a container,
-starts it with real Kafka and Postgres and a scripted gRPC mock, and runs JGiven scenarios
-that call the service and check the response, the database rows, the Kafka messages and the
-gRPC calls the service made.
+### Where it is, and how it gets there
 
-| Need | How |
+```
+qa/
+  suite/        the suite's checkout (fetched, not part of the harness repository)
+  additions/    what the harness has written for the suite and upstream has not merged yet
+```
+
+- `./e5 sync all` fetches it; `./e5 qa suite` does only that step. Nobody clones it by hand.
+- `qa/suite` sits on a local branch `e5-harness`: the upstream tip plus everything under
+  `qa/additions/` as one local commit. It is rebuilt on every sync.
+- If `qa/suite` is on another branch or has uncommitted work, sync only fetches and says so.
+  It never overwrites work in progress.
+- The command prints what the machine has: Java 21, a container runtime, and which of the
+  host ports the suite needs (5433, 9092, 8091) are already in use.
+
+### Running it: always through the wrapper
+
+```
+./e5 qa gradle <changeset|-> <gradle task and options>
+```
+
+Never call `./gradlew` in `qa/suite` directly and never write to its `config/` folder. The
+wrapper passes everything in the environment, so no credential lands in a file:
+
+- Java 21 and the container runtime (Docker when present)
+- JFrog credentials, which the image builds of `interface`, `workflow-manager` and
+  `akst-service` need
+- the workflow-api test key (created once under `~/.e5/qa/`, outside every repository)
+- **for a change set, each of its worktrees as the source of that service**, so the change
+  is what gets built and tested, not the release the suite pins
+
+| To | Run |
 |---|---|
-| Test the change, not the release | `export SUBSYSTEM_REPO_OVERRIDE_<SERVICE>=<worktree path>` (service name upper-case, `-` as `_`), then `./gradlew envUp -Pservices=<service> -PforceBuild=true` |
-| Docker instead of Podman | `-Pruntime=docker`, or `SUBSYSTEM_CONTAINER_RUNTIME=docker` in `config/local.properties` |
-| Several changed services together (level 3) | `-Pservices=a,b` |
-| Run scenarios | `./gradlew componentTest --tests '*<Class>*'`; the HTML report is `build/reports/qa-subsystem-bdd-report.html` |
-| Stop | `./gradlew envDown -Pservices=<service>` |
-| A new scenario | a JGiven test under `src/test/java/.../component/<service>/<capability>/`, tagged `component` and the service name; register the class in `src/test/resources/qa-report-class-to-component.json` |
-| A new service | an entry in `src/test/resources/subsystem-services.yaml` |
+| start a service from the change | `./e5 qa gradle <id> envUp -Pservices=<service> -PforceBuild=true` |
+| start several changed services together (level 3) | `... envUp -Pservices=a,b -PforceBuild=true` |
+| run scenarios | `./e5 qa gradle <id> componentTest --tests '*<Class>*'` |
+| read the result | `qa/suite/build/reports/qa-subsystem-bdd-report.html`, and the PASSED / FAILED lines of the run |
+| see a service's log | `./e5 qa gradle - serviceLogs -Pservices=<service> -Ptail=80` |
+| stop | `./e5 qa gradle - envDown -Pservices=<service>` |
+| the suite's own unit checks (no containers) | `./e5 qa gradle - test` |
 
-Services it can start: `platform-interface`, `workflow-manager`, `deployment-mgmt`,
-`akst-service`, `workflow-api`.
+Service names in the suite: `platform-interface` (the harness calls it `interface`),
+`workflow-manager`, `deployment-mgmt`, `akst-service`, `workflow-api`.
 
-Facts to know:
+### Writing a scenario
 
-- The suite pins its own service versions in `subsystem-services.yaml`. Pass the worktree
-  override (or `-PgitRef.<service>=<ref>`); do not rely on the pinned ref.
-- It publishes fixed host ports (Postgres 5433, Kafka 9092, `workflow-api` 8091). If
-  something else holds a port, `envUp` fails. Do not stop another person's containers;
-  report it.
-- Images for `interface`, `workflow-manager` and `akst-service` need JFrog credentials at
-  build time (`ARTIFACTORY_CREDS_USR`, `ARTIFACTORY_CREDS_PSW`). Never write them to a file
-  in the repo.
-- `interface` scenarios need a valid bearer token (`SUBSYSTEM_ACCESS_TOKEN`), which expires.
-- `workflow-api` needs no real token: it verifies tokens with a public key from its
-  settings, and the tests sign their own (`WorkflowApiTestTokens`). Run 2026-12-21: the
-  container started against Postgres and Kafka, all 12 migrations applied in schema
-  `workflow_api`, and five access scenarios passed. The suite's own `envUp` was not run for
-  it on the harness machine, because of the port rule above.
-- `workflow-api` submissions call `interface` over HTTP, so a submission scenario starts both.
-- New scenarios are delivered to the suite repository as a pull request, on a branch named
-  after the change set. They do not stay in the change set.
+1. In `qa/suite`, create a branch for the change set from `e5-harness`:
+   `git -C qa/suite checkout -b cs/<changeset> e5-harness`.
+2. Add a JGiven test under
+   `src/test/java/com/e5/subsystem/automation/component/<service>/<capability>/`, tagged
+   `component` and the service name. Copy the nearest existing one:
+   `component/workflowapi/access/WorkflowApiAccessJGivenTest.java` for a REST call with a
+   test token and a seeded row; the `integration/platforminterface/` tests for GraphQL with
+   a mock.
+3. Register the class in `src/test/resources/qa-report-class-to-component.json`.
+4. A new service needs an entry in `src/test/resources/subsystem-services.yaml`; copy
+   `qa/additions/workflow-api/services.yaml` as the pattern for a REST service with its own
+   schema.
+5. Commit on the change-set branch (a local commit). When the user asks to ship, the branch
+   becomes a pull request against `subsystem-automation`; scenarios do not stay in the
+   change set. Something the harness needs on every machine before upstream merges it goes
+   under `qa/additions/<name>/` (`src/`, `services.yaml`, `class-map.json`).
+
+### workflow-api in the suite
+
+- Its tables live in schema `workflow_api` of the suite's Postgres; Flyway creates the
+  schema and applies the service's migrations at start-up. Host port 8091.
+- **No real token is needed.** The service verifies RS256 tokens with a public key from its
+  settings, and `WorkflowApiTestTokens.sign(key, clientId)` signs the test's own. The client
+  id goes in `azp`; the service looks it up in `workflow_api.clients.client_id`, so a
+  scenario inserts the client row it needs.
+- A fixed path (anything outside the category paths) is open to a client with
+  `is_admin = true` only.
+- A submission calls `interface` over HTTP: start both
+  (`-Pservices=workflow-api,platform-interface`). File endpoints need S3; the suite has none.
+- Outbound OAuth to the platform is switched off with a JVM option in the service entry,
+  because setting the `PLATFORM_OAUTH2_ENABLED` variable made `release/v1.5.0` fail at
+  start-up (seen with the value `false` under the local profile).
+
+### What was run, and what was not (2026-12-23)
+
+- Run: the suite's unit checks on the upstream tip `8cc6c59` with the additions applied;
+  the five workflow-api access scenarios, through the wrapper with the generated key,
+  against a workflow-api container started by hand with the same settings.
+- Not run: the suite's own `envUp` on the harness machine, because another stack there
+  holds ports 5433 and 9092. **If a port is in use, do not stop the other containers;
+  report it.** The level 2 and 3 cases are then `not run`, with that reason.
+- `interface` scenarios that authenticate need a real bearer token in the environment
+  (`SUBSYSTEM_ACCESS_TOKEN`), which expires. The harness cannot supply it.
+- The suite pins its own service versions. For a change set the wrapper overrides them with
+  the worktrees; for a service that is not in the change set, pass
+  `-PgitRef.<service>=<the release in registry.yaml>`.
 
 ## Levels 4 and 5: the environment suite
 
-The same repository, on branch `main` (and `feat/dss_regression`, which is newer and not
+The same repository (not the `qa/suite` checkout's branch), on branch `main` (and `feat/dss_regression`, which is newer and not
 merged): Cucumber feature files with REST-assured, run against a deployed environment and
 checked through its database and Kafka. About 27 feature files cover the interface
 operations, webhooks, the event store, the event processor, dynamic scaling and credential

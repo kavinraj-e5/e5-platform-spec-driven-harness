@@ -18,6 +18,8 @@ Locate the knowledge base: prefer `$E5_KB_ROOT`; otherwise read the path from
    - checks every repo out under `platform/<system>/<repo>` at the release the knowledge
      base indexes (`subsystems/workflow-ops`, `workflow-development/workflow-library/
      platform-core`, `app-development/app-library/rf-fb-worker-core`, ...)
+   - fetches the QA team's container suite under `qa/suite` and applies the harness's
+     additions from `qa/additions/` (advisory: a failure here does not stop the sync)
    - compiles the JVM repos (gradle or maven, JFrog for private dependencies) and reads
      their bytecode; only repos whose commit moved are rebuilt
    - runs the declared extractors per component profile, then code facts, task routes, RPC

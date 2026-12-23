@@ -133,7 +133,7 @@ flows:
         carries: TaskComplete
         shows: TaskComplete
         condition: scale-down needed - one response per scale-down task
-        evidence: rf-fb-worker-core e5_rf_fb_worker_core/FBCore.py:639
+        evidence: rf-fb-worker-core e5_rf_fb_worker_core/FBCore.py:671
       - from: workflow-manager
         to: workflow-ops
         via: grpc
@@ -212,7 +212,7 @@ flows:
         carries: TaskComplete
         shows: TaskComplete
         condition: DISABLE_DEPLOYMENT
-        evidence: rf-fb-worker-core e5_rf_fb_worker_core/FBCore.py:639
+        evidence: rf-fb-worker-core e5_rf_fb_worker_core/FBCore.py:671
       - from: workflow-manager
         to: workflow-ops
         via: grpc
@@ -393,7 +393,7 @@ flows:
         via: response
         carries: TaskComplete
         shows: TaskComplete
-        evidence: rf-fb-worker-core e5_rf_fb_worker_core/FBCore.py:639
+        evidence: rf-fb-worker-core e5_rf_fb_worker_core/FBCore.py:671
       - from: workflow-manager
         to: workflow-ops
         via: grpc

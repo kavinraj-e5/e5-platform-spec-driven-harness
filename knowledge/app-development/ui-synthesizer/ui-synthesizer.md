@@ -10,7 +10,7 @@ build: msbuild
 deployment: "Windows host (IIS/Kestrel) + a Windows service + a containerised batch job. Not in k8s."
 owns_schema: false
 provenance: code
-verified: 2026-10-10
+verified: 2026-12-23
 status: no-release-branch
 ---
 
@@ -155,7 +155,7 @@ the number of distinct needles it has ever asked for.
 ```
 app locator spec            "$ControlText|bold|10|CENTER|#444444|white"
   ↓ split on "|", substitute $ControlText          (app-side convention)
-Get Image From Synthesizer  6 positional args      rf-fb-worker-core/api/keywords.py:1131-1150
+Get Image From Synthesizer  6 positional args      rf-fb-worker-core/api/keywords.py:1155-1175
   ↓
 get_image()                                        integrations/synthesizer/UiSynthesizer.py:18
   ↓

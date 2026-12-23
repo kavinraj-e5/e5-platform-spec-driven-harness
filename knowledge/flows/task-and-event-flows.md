@@ -3,7 +3,7 @@ type: flows
 name: Task and event flows - who produces, who consumes, and what they do with it
 scope: cross-repo (24 repos); no single branch or commit
 provenance: authored from code reading; see "Evidence" on each row
-verified: 2026-10-13
+verified: 2026-12-23
 supersedes: extracted virtual-queue and Kafka topic bindings (deleted 2026-10-13)
 ---
 
@@ -104,7 +104,7 @@ Consumer poll sites, all `path:line` checkable:
 |---|---|---|
 | workflow-ops | env `TASK_VIRTUAL_QUEUE` | `src/polling_service.py:81` |
 | workflow-manager | config `task.virtual.queue.name` | `src/main/java/com/e5/grpc/WorkflowManagerTaskHandler.java:91` |
-| fb-worker | env `VIRTUAL_QNAME` (own) and `PLATFORM_VIRTUAL_QNAME` (platform) | rf-fb-worker-core `conf/settings.py:23,27` → `api/keywords.py:659,514` |
+| fb-worker | env `VIRTUAL_QNAME` (own) and `PLATFORM_VIRTUAL_QNAME` (platform) | rf-fb-worker-core `conf/settings.py:23,27` → `api/keywords.py:684,552` |
 | monitoring-service | **hardcoded** `"monitoring_service_vq"` | `src/main/java/com/e5/service/MonitoringServiceImpl.java:333` → `getTask` at `:339` |
 | credential-monitor | **hardcoded** `"monitoring_service_vq"` | `src/main/java/com/e5/service/MonitoringServiceImpl.java:200` → `getTask` at `:205` |
 
@@ -182,7 +182,7 @@ own config key, so the key cannot join two repos; the envelope class can.
 - AKST forwards and notifies over Kafka: platform-core
   `akst/routing/TaskEventForwarder.java:40`, `akst/routing/RouteFailureNotifier.java:61`,
   `akst/metrics/MetricEventEmitter.java:16`, and the inbound side at
-  `event/receiver/KafkaConsumer.java` / `event/receiver/Aggregator.java:89`.
+  `event/receiver/KafkaConsumer.java` / `event/receiver/Aggregator.java:112`.
 - `akstService.akstCmdQEndpoint` is the command channel key, declared by both `akst` and
   `task-manager` — the one key that *is* shared, because both are the same codebase
   (platform-core) in two deployment roles.

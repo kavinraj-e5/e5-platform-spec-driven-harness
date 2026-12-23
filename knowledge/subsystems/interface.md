@@ -4,7 +4,7 @@ name: Interface
 repo: e5-platform-ss-interface
 repo_path: platform-whole-context/subsystem-workflow-interaction-support/interface
 branch: release/v1.8.0
-commit: d663d62
+commit: 5e7d011
 language: java
 build: gradle
 deployment: interface-ss-pl-subsystem

@@ -9,7 +9,7 @@ server: akst-app-v1 (WORKER_MODE=AKST_SERVICE), port from akstService.akstServic
 impl: platform-core src/main/java/com/e5/platform/core/akst/service/TaskServiceGrpcImpl.java
 clients: [rf-fb-worker-core, task-reader, platform-core WF engine akst client]
 provenance: code
-verified: 2026-10-02
+verified: 2026-12-23
 ---
 
 # AKST `TaskService` — the worker-pull surface
@@ -109,7 +109,7 @@ taskVq }`.
 (`TaskServiceGrpcImpl.java:167-172`) — it reads the Caffeine cache, never the database. The cache is
 populated at boot (`AkstInMemoryTaskStore.onLoad`, called from `E5WorkflowEngine.java:548-550`) and
 maintained on create / pick / update / complete / cancel. It is **unbounded** — `Caffeine.newBuilder().build()`
-with no `maximumSize` and no expiry (`AkstInMemoryTaskStore.java:27-28`) — and `cache` is `static`
+with no `maximumSize` and no expiry (`AkstInMemoryTaskStore.java:29-30`) — and `cache` is `static`
 while the class is instantiated fresh at each call site.
 
 `AkstWorkload.taskDeferTime` exists on the Java model (`model/AkstWorkload.java:22`) but is **not
@@ -137,13 +137,13 @@ the stub but never invokes it.
 
 | Client | RPCs used | Evidence |
 |---|---|---|
-| `e5-rf-fb-worker-core` (FB workers) | `isTaskAvailable`, then a load/fetch; plus `getFbStateTask` on the platform VQ | `api/keywords.py:659`, `:673`, `:513-515`, `:532-534` |
-| `e5-task-reader` | **`peekTask` only** | `service/TaskReaderService.java:152` |
+| `e5-rf-fb-worker-core` (FB workers) | `isTaskAvailable`, then a load/fetch; plus `getFbStateTask` on the platform VQ | `api/keywords.py:684`, `:690`, `:551-553`, `:561-563` |
+| `e5-task-reader` | **`peekTask` only** | `service/TaskReaderService.java:160` |
 | `platform-core` WF engine | AKST client polling runtime | `E5WorkflowEngine.java:517-524`, `config/AkstClientConfig.java` |
 | `e5-ss-dynamic-scaling-service` | **none** — it never calls AKST | verified: no `getTask`/`isTaskAvailable`/`peekTask` reference in the repo |
 
 `getFbStateTask` — the RPC `e5-rf-fb-worker-core` uses for the platform virtual queue
-(`api/keywords.py:532`) — **is not declared in any `task.proto` in this workspace**. It must exist
+(`api/keywords.py:568`) — **is not declared in any `task.proto` in this workspace**. It must exist
 in a newer SDK/AKST pair than anything checked out here.
 
 **Three divergent copies of `task.proto` exist**, all declaring

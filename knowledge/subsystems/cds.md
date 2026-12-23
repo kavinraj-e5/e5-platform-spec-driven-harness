@@ -3,7 +3,7 @@ type: subsystem
 name: Credential Distribution Service (CDS)
 repo: e5-ss-credential-distribution-service
 branch: release/v1.0.8
-commit: 6436d35
+commit: f8e542a
 language: java
 build: gradle
 deployment: credential-distribution-service-ss
@@ -16,7 +16,7 @@ calls: [deployment-mgmt]
 called_by: []
 consumes: [the workload topic report from task-reader, Resource Navigator credential events]
 provenance: code
-verified: 2026-11-13
+verified: 2026-12-23
 prose_reviewed_at_commit: 14b6f6f
 deployed_in_qa: not-observed
 ---
@@ -55,7 +55,7 @@ group, and the record of how it reached it — one plan row per group per planni
 
 ## Entry points
 
-`src/main/java/e5/platform/ss/credentialdistribution/CredentialDistributionService.java:11-12`
+`src/main/java/e5/platform/ss/credentialdistribution/CredentialDistributionService.java:12-13`
 — `@SpringBootApplication`, `@EnableScheduling`. Hexagonal layout: `domain/model`,
 `application/{ports/in,ports/out,service}`, `infrastructure/adapters/{in,out}`.
 
@@ -67,8 +67,8 @@ group membership (`SharedGroupMembersStartupRunner`, `@Order(1)`).
 
 | Mechanism | Site | What arrives |
 |---|---|---|
-| Kafka | `infrastructure/adapters/in/stream/TaskEventPayloadKafkaAdapter.java:41` — key a topic config key | the the workload topic report task-reader republishes every minute: `CREATED` and `PICKED` tasks per deployment version |
-| Kafka | `infrastructure/adapters/in/stream/CredentialEventKafkaAdapter.java:48` — key a topic config key | RN `CREDENTIAL_ALLOCATED` / `RELEASED` / `ACTIVATED` / `DEACTIVATED`; any other type is ignored |
+| Kafka | `infrastructure/adapters/in/stream/TaskEventPayloadKafkaAdapter.java:42` — key a topic config key | the the workload topic report task-reader republishes every minute: `CREATED` and `PICKED` tasks per deployment version |
+| Kafka | `infrastructure/adapters/in/stream/CredentialEventKafkaAdapter.java:49` — key a topic config key | RN `CREDENTIAL_ALLOCATED` / `RELEASED` / `ACTIVATED` / `DEACTIVATED`; any other type is ignored |
 | Schedule | `infrastructure/adapters/in/scheduler/SharedGroupMembersBackgroundJob.java:16` | every 60s: reload group membership from deployment-mgmt |
 | gRPC server | `infrastructure/adapters/in/grpc/GrpcCredentialDistributionAdminService.java:15` | `CredentialDistributionAdminService.EvictSharedGroupMembers` (`src/main/proto/credential_distribution.proto:13`) — a one-shot manual override |
 
@@ -102,7 +102,7 @@ Plus one HTTP call: the RN batch availability lookup at startup
 
 ## How a plan is made
 
-`CredentialDistributionPlannerService.planAsync()` (`application/service/CredentialDistributionPlannerService.java:129`)
+`CredentialDistributionPlannerService.planAsync()` (`application/service/CredentialDistributionPlannerService.java:186`)
 runs one plan at a time; requests arriving during a plan collapse into one follow-up.
 **There is no timer.** A plan is triggered by a task report, by every applied RN event, by
 every successful membership refresh, and by an eviction that removed something.
@@ -151,5 +151,5 @@ recorded here. a topic config key, a topic config key,
   sets `replicaCount: 1`). Scaling CDS out would give each replica a different plan.
 - **Ship deployment-mgmt first.** An older deployment-mgmt answers `UNIMPLEMENTED`, and CDS
   stays not-ready retrying.
-- **Java 25, not 21.** `build.gradle:15` sets the toolchain to 25; the repo's own CLAUDE.md
+- **Java 25, not 21.** `build.gradle:18` sets the toolchain to 25; the repo's own CLAUDE.md
   still says 21. The build file is what compiles.

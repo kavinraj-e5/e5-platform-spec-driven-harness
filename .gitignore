@@ -32,3 +32,6 @@ git_credentails.md
 
 # Meeting recordings, transcripts and screens: may hold client and patient details
 .e5/changesets/*/meetings/
+
+# The QA team's suite is fetched by `e5 sync` / `e5 qa suite`; only qa/additions and qa/README.md are ours
+qa/suite/

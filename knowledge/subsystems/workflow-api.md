@@ -4,7 +4,7 @@ name: Workflow API
 repo: e5-platform-ss-workflow-api
 repo_path: platform-whole-context/subsystem-workflow-interaction-support/e5-platform-ss-workflow-api
 branch: release/v1.5.0
-commit: 3ae06f0
+commit: 6665d83
 language: java
 build: maven
 deployment: workflow-api-pl-subsystem
@@ -16,10 +16,9 @@ health: http /app/health
 calls: [platform-core, webhook-service, audit-service, neos]
 called_by: [external-partners, neos]
 provenance: code
-verified: 2026-12-16
+verified: 2026-12-23
 deployed_in_qa: v1.4.2
 deployment_lag: release/v1.5.0 available, v1.4.2 running
-prose_reviewed_at_commit: bb91723
 ---
 
 # Workflow API
@@ -72,14 +71,14 @@ comments — there is no `.proto`, no gRPC dependency, no `ManagedChannel`. Its 
   `ResilientPlatformClient.java:34-54`
 - HTTP GET → NEOS sequence-ID generator, static `x-api-key` header (`NeosClient.java:29-44`)
 - Kafka produce → a topic config key (`AuditEventProducer.java:74`),
-  a topic config key (`DlqEventProducer.java:248`), `webhook-service.topic`
+  a topic config key (`DlqEventProducer.java:327`), `webhook-service.topic`
   (`WebhookRequestProducer.java:115,185`) — all CloudEvents-encoded
 - AWS → S3 (`S3Client`, `S3Presigner`, CRT async + `S3TransferManager`,
   `integration/s3/S3ClientConfig.java:41,53,71,93`), Secrets Manager
   (`AwsSecretsManagerConfig.java:23`)
 - **No gRPC. No AKST virtual queues.**
 
-**Data owned:** **16 tables**, its own schema, Flyway `V1`–`V12`, Hibernate `ddl-auto: validate`.
+**Data owned:** **16 tables**, its own schema, Flyway `V1`–`V13`, Hibernate `ddl-auto: validate`.
 13 have JPA entities: `clients`, `category`, `workflows`, `workflow_client_configs`, `tasks`,
 `task_status_history`, `retry_config`, `retry_queue_entry`, `state_order_buffer`, `file_objects`,
 `file_download_log`, `partners`, `client_partner_relation`.

@@ -3,8 +3,8 @@ type: config
 name: WorkerConfig (the `worker:` block)
 repo: e5-platform-core
 repo_path: platform-whole-context/platform-workflow-building/platform-core
-branch: release/v1.10.3
-commit: f482b85a
+branch: release/v1.10.4
+commit: 32aa3f8f
 pojo: src/main/java/com/e5/platform/core/config/WorkerConfig.java
 schema: src/main/schemas/WorkerConfig.schema.json
 consumed_by: [WF_WORKER, WF_ENGINE, RPA_GATEWAY modes]
@@ -19,7 +19,7 @@ The deployment-config block that decides **whether a workflow delegates through 
 legacy RPA Gateway**, and which virtual queue each function block lands on. Values live in
 `e5-platform-workflow-config` and are never recorded here — key names only.
 
-Loaded by `ConfigsLoader.loadWorkerConfig` (`ConfigsLoader.java:408-419`) with
+Loaded by `ConfigsLoader.loadWorkerConfig` (`ConfigsLoader.java:414-425`) with
 `yaml.loadAs(yaml.dump(workerMap), WorkerConfig.class)` — SnakeYAML, via the no-arg constructor and
 setters. **Lombok `@Builder.Default` never fires on this path**, which is the whole story behind
 `taskProtocol`.
@@ -50,7 +50,7 @@ validation error — if validation ran.
 ## `akst_client_config` — the engine's AKST poller
 
 The nested block is read **before** `WorkerConfig` is parsed and removed from the map:
-`workerMap.remove("akst_client_config")` (`ConfigsLoader.java:409`), deserialised into
+`workerMap.remove("akst_client_config")` (`ConfigsLoader.java:415`), deserialised into
 `AkstClientConfig`. The YAML key is snake_case `akst_client_config`; the schema property is
 camelCase `akstClientConfig` (`WorkerConfig.schema.json:36-38`). The two never meet.
 

@@ -92,11 +92,17 @@ Read `knowledge/quality/test-tooling.md` first.
    the worktree and restored). A new test that passes without the change is rewritten.
 3. **The suite on the change:** `./e5 qa run <id> <repo>`, then `./e5 qa status <id>`. Only
    failures marked new are this change's.
-4. **In a container (level 2)**, if the service is one the container suite can start: point
-   the suite at the worktree, start the service, run its existing scenarios, then the
-   level-2 cases from `test-cases.md` for this repo as new scenarios. If the suite cannot
-   start this service, write "level 2 NOT RUN: <service> is not in the container suite" in
-   `qa.md` and list the cases as `manual`.
+4. **In a container (level 2)**, if the service is one the suite can start. Everything
+   goes through `./e5 qa gradle <id> ...` (never `./gradlew` directly; the commands and the
+   scenario pattern are in `knowledge/quality/test-tooling.md`):
+   - `./e5 qa suite` first; read its last line. If a port the suite needs is in use, do not
+     stop anything: record "level 2 NOT RUN: port <n> in use" and list the cases as `manual`.
+   - branch `cs/<id>` in `qa/suite`; a QA subagent writes the level-2 cases for this repo as
+     scenarios, from the approved cases and the UX only
+   - `envUp` the service from the worktree, run the existing scenarios for that service,
+     then the new ones, then `envDown`
+   - if the suite cannot start this service, write "level 2 NOT RUN: <service> is not in the
+     suite" in `qa.md` and list the cases as `manual`.
 5. Record each level-1 and level-2 case in `qa.md` as `passed`, `failed`, `manual` or
    `not run`, with the reason.
 6. A failure goes to the **defect loop** below. The repo is not finished until its level-1
@@ -135,8 +141,9 @@ Read `knowledge/quality/test-tooling.md` first.
 
    then: a table per level (case, result, evidence), the coverage tables with results, the
    defects with their rounds, and **what was not run and why**.
-5. **New scenarios go to the suite repository.** Commit them there on a branch named after
-   the change set. Open the pull request only when the user asks.
+5. **New scenarios go to the suite repository.** They are committed in `qa/suite` on the
+   branch `cs/<id>` (local commits). Open the pull request against `subsystem-automation`
+   only when the user asks.
 
 ## The defect loop
 

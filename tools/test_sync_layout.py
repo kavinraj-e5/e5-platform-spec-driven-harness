@@ -31,7 +31,14 @@ def test_sync_all_clones_checks_out_compiles_and_builds_the_call_graph_in_order(
 
 def test_level2_steps_are_advisory_and_extractors_are_not():
     e5 = (KB / "e5").read_text()
-    assert 'advisory = {"checkouts.py", "build_step.py", "call_graph.py"}' in e5
+    # qa.py (the QA team's suite under qa/suite) joined on 2026-12-23: a suite that cannot be
+    # fetched must not stop the knowledge base from building.
+    assert 'advisory = {"checkouts.py", "build_step.py", "call_graph.py", "qa.py"}' in e5
+
+
+def test_the_qa_suite_checkout_is_never_committed():
+    lines = (KB / ".gitignore").read_text().splitlines()
+    assert "qa/suite/" in lines
 
 
 def test_platform_checkouts_are_never_committed():

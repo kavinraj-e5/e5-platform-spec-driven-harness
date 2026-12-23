@@ -4,12 +4,12 @@ name: DeploymentManagementService (proto)
 fqn: com.e5.platform.ss.proto.DeploymentManagementService
 java_package: com.e5.management.proto
 owner: deployment-mgmt
-source: e5-deployment-mgmt-service/src/main/proto/deployment_management.proto:2335-2516
+source: e5-deployment-mgmt-service/src/main/proto/deployment_management.proto:2358-2544
 transport: grpc
 rpc_count: 93
 forks_in_workspace: 13
 provenance: code
-verified: 2026-10-02
+verified: 2026-12-23
 ---
 
 # Contract: `com.e5.platform.ss.proto.DeploymentManagementService`
@@ -19,7 +19,8 @@ The platform's largest contract and its least governed. **93 rpcs**, one file, n
 
 **Authoritative copy** (the one the server compiles):
 `e5-deployment-mgmt-service/src/main/proto/deployment_management.proto` at `release/v1.5.0`
-(`75bbdb3`). Service block `:1344-1466`. Full rpc catalogue:
+(`75bbdb3`). Service block `:1344-1466` (at `release/v1.10.0` the block is `:2358-2544` and holds 140 rpcs;
+the counts and bare line numbers on this page are the v1.5.0 ones). Full rpc catalogue:
 [deployment-mgmt-grpc-api](../subsystems/deployment-mgmt-grpc-api.md).
 event-processor's vendored 13-rpc subset is documented separately in
 [deployment-mgmt-webhook-rpcs](deployment-mgmt-webhook-rpcs.md).

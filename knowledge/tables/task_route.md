@@ -9,7 +9,7 @@ pk: id
 created_by: V1_2026_08_03_001__create_task_route.sql (v1.8.2 only)
 status: absent-at-pinned-commit
 provenance: code
-verified: 2026-10-02
+verified: 2026-12-23
 ---
 
 # `task_route` — **does not exist at the pinned DMS commit**
@@ -52,7 +52,7 @@ upsert key for `UpsertTaskRoutes`.
 **No foreign keys** — `namespace` is a Kubernetes namespace *string*, not a platform id.
 
 `GetTaskRoute`'s lookup is documented in the proto itself
-(`deployment_management.proto:2422-2425`, v1.8.2): namespace only → `WHERE namespace = ?`;
+(`deployment_management.proto:2527-2530`, in the proto since v1.8.2): namespace only → `WHERE namespace = ?`;
 vq only → `WHERE virtual_queue_name = ?`; both → `AND`.
 
 ## It is already in the database

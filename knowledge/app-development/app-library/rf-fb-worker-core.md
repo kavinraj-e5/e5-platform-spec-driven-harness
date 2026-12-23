@@ -3,8 +3,8 @@ type: subsystem
 name: RF FB Worker Core
 repo: e5-rf-fb-worker-core
 repo_path: platform-whole-context/platform-workflow-app-building/e5-rf-fb-worker-core
-branch: release/v2.0.1
-commit: 3537825
+branch: release/v2.0.2
+commit: f9ad35c
 language: python
 build: poetry
 deployment: "{app}-fb-worker-v1-01 — a separate image per app; scaled to 0 when idle"
@@ -16,7 +16,7 @@ health: none
 calls: [akst, ccs, s3, kubernetes]
 called_by: []
 provenance: code
-verified: 2026-10-04
+verified: 2026-12-23
 prose_reviewed_at_commit: e49cc7f
 ---
 
@@ -35,7 +35,7 @@ run it, report `TaskComplete` with a success/failure status and error list; plus
 repo), task liveness (no lease, no heartbeat in AKST mode), and concurrency — it processes exactly
 one task at a time.
 
-**Entry points:** `e5_rf_fb_worker_core/FBCore.py:647-660` — `start_fb_worker()`, which initialises
+**Entry points:** `e5_rf_fb_worker_core/FBCore.py:739-752` — `start_fb_worker()`, which initialises
 OTel metrics, clears shutdown flags, and hands control to Robot:
 `robot.run("<pkg>/robots/FBInitializer.robot")`.
 There is **no `console_scripts` block** (`pyproject.toml` has no `[tool.poetry.scripts]`).
@@ -54,10 +54,10 @@ Instead, a worker app must supply these artefacts; every call site is a hard dep
 | `./robots/init_fb_worker.robot` | `api/keywords.py:78` — **at module import time** |
 | `initialize-fb` keyword | `FBCore.py:487` |
 | `fb-pre-execution` / `fb-post-execution` keywords | `api/decorators.py:118`, `:128` |
-| `teardown-start` keyword (takes `errMsg`) | `FBCore.py:402`, `api/decorators.py:145` |
+| `teardown-start` keyword (takes `errMsg`) | `FBCore.py:475`, `api/decorators.py:158` |
 | `fb-<FbName>-execute` keyword | `FBCore.py:296-300` — name built as `"fb-" + fb_name + "-execute"`, with a trailing `FB` stripped from `fb_name` |
-| `./robots/functionblocks/*.robot` | `FBCore.py:462-468` |
-| `./schema/configuration_schema.json` | `FBCore.py:417`, `file_utils.py:81` |
+| `./robots/functionblocks/*.robot` | `FBCore.py:495-501` |
+| `./schema/configuration_schema.json` | `FBCore.py:450`, `file_utils.py:81` |
 | `./yamls/`, `./resources/TaskResources.json` | `file_utils.py:139`, `:106-127` |
 
 **Inbound:** none — it is a puller, not a server. No HTTP, no gRPC server, no port.
@@ -68,8 +68,8 @@ Instead, a worker app must supply these artefacts; every call site is a hard dep
   (`FBCore.py:74-75`): `taskHandler` is `KafkaTaskHandler()` or `AKSTTaskHandler(GRPC_URL)`
   depending on `TASK_QUEUE`, and `platform_task_handler` is always
   `AKSTTaskHandler(PLATFORM_GRPC_URL)`. Four SDK methods make up the whole surface:
-  `isTaskAvailable` (`api/keywords.py:659`, `:513-515`), `load_task` (`:673`, `:286`),
-  `getFbStateTask` (`:532-534`), `route_task` (all reply paths).
+  `isTaskAvailable` (`api/keywords.py:684`, `:551-553`), `load_task` (`:690`, `:331`),
+  `getFbStateTask` (`:561-563`), `route_task` (all reply paths).
 - **Kafka** — replies go to `FB_OUTBOUND_COMMAND_TOPIC` / `PLATFORM_FB_OUTBOUND_COMMAND_TOPIC`, or,
   on the Kafka path, to `metaInfo.routingPath.routingEndpoints.gateway.config.topic`
   (`FBCore.py:171-173`). Also a credential-events topic (`CREDENTIAL_EVENTS_TOPIC`).
@@ -113,7 +113,7 @@ subtree, and — on the Kafka path only — `metaInfo.userMetaInfo.fbName`. Fiel
 `taskVQ`, `vqName`, `priority`, `deadline`, `taskStatus`, `command`, `correlationId`, and even
 `taskInfo.filters` (it only ever *sends* filters). The reply echoes the inbound `version` back
 (`utils/message_utils.py:188`) except on the platform paths, which hardcode `"v2"`
-(`FBCore.py:578`, `utils/response_utils.py:63`).
+(`FBCore.py:611`, `utils/response_utils.py:63`).
 
 **`taskProtocol` / RPA Gateway:** `taskProtocol` → **0 hits**; `"v1"` → **0 hits**; any form of
 "RPA gateway" → **0 hits**. There is no protocol negotiation and no v1 path. The only "gateway"
@@ -122,24 +122,26 @@ notion is a Kafka topic name in the routing path.
 **Worker affinity:** the one filter key is `{"resourceName": asset_name}`
 (`FBCore.py:86-101`), where `asset_name` is the CCS credential asset
 (`integrations/ccs/CCSServices.py:105-108`, cleared at `:295-298`). It is sent **only to the platform
-virtual queue** (`api/keywords.py:513-515`, `:532-534`). The business queue sends
-`filters=None, canTakeOther=True` (`:659`, `:673`) while logging `"filters": {}` (`:655`), which is
-not what goes on the wire. `canTakeOther` is hardcoded `True` at all four call sites and is never
+virtual queue** (`api/keywords.py:551-553`, `:561-563`). The business queue sends
+`filters=None, canTakeOther=True` (`:684`, `:690`); the `"filters": {}` log line that used to sit
+beside it is gone at f9ad35c. `canTakeOther` is hardcoded `True` at all four call sites and is never
 configurable. `affinity` and `capabilities` → 0 hits. See
 worker-affinity-filters-are-undocumented (archived).
 
 **Lifecycle.** Two loop implementations select on `GRACEFUL_TERMINATION_ENABLED`
 (`robots/FBInitializer.robot:14-16`): `poll-infinitely` (`:38-54`) or
-`utils/worker_shutdown.py:103-107`. The only poll interval is a literal `time.sleep(30)` after
-`"Waiting For Task..."` (`api/keywords.py:685`) — there is **no sleep on the success path** and no
+`utils/worker_shutdown.py:103-107`. The only poll interval is a literal `time.sleep(30)` when no
+task is available (`api/keywords.py:701`; the `"Waiting For Task..."` log is gone at f9ad35c) — there is **no sleep on the success path** and no
 env key for it. Concurrency: **single-threaded and synchronous** — no `asyncio`, no
 `multiprocessing`; threads exist only for the Kafka heartbeat and screen recording.
 
-**Shutdown is flag-file based, not signal-based.** `grep SIGTERM|SIGINT|signal` → **0 hits**. The
+**Shutdown is flag-file based, not signal-based.** The one signal handler in the
+repo is OTel-only: on SIGTERM it records the running phase as `pod_killed`, flushes metrics and
+chains to the previous handler (`integrations/otel/phases.py:179-200`); it does not drive shutdown. The
 k8s preStop hook writes a request flag (`scripts/preStop.sh:12`) and polls for a completion flag for
 up to `WORKER_PRESTOP_MAX_WAIT_SECONDS` (default 3600); the worker checks
 `os.path.exists(...)` before each poll (`utils/worker_shutdown.py:39-45`,
-`api/keywords.py:86-94`). It is **disabled by default** (`worker_shutdown.py:32`).
+`api/keywords.py:96-104`). It is **disabled by default** (`worker_shutdown.py:32`).
 
 ## No leasing, no heartbeat, no reclaim — confirmed
 
@@ -150,10 +152,10 @@ In **AKST mode** this worker contributes **zero liveness signal**:
 - The heartbeat thread is created only inside `if TASK_QUEUE == "KAFKA" :` (`FBCore.py:138-143`), and
   `submit_task_heartbeat_event` additionally depends on `builtins.taskResponseForPickedEvent`, set
   only by the Kafka-only `submit_task_polled_event`.
-- **No pick acknowledgement** either: `FBCore.py:362` substitutes the identity function
+- **No pick acknowledgement** either: `FBCore.py:369` substitutes the identity function
   `get_a_command` for `submit_task_polled_event` when `TASK_QUEUE != "KAFKA"`.
 - The worker exits mid-task **by design**: `sys.exit(0)` every
-  `COUNT_FOR_BROWSER_CONTEXT_REFRESH` (default 7) requests (`FBCore.py:388`), plus `sys.exit()` on
+  `COUNT_FOR_BROWSER_CONTEXT_REFRESH` (default 7) requests (`FBCore.py:419`), plus `sys.exit()` on
   pre/post-execution failure (`api/decorators.py:122`, `:132`) and bad metaInfo
   (`utils/message_utils.py:38`, `:110`). None of those paths emits a completion.
 - Graceful shutdown only means "take no new work"; there is no in-flight abandon or NACK, and a
@@ -188,15 +190,15 @@ with a `status` attribute), `error_count` (emitted on every completion, value 0 
   (`utils/message_utils.py:192`, `utils/response_utils.py:175`) but `load_task_resources`
   (`file_utils.py:106-127`) is **never called** → `AttributeError` on that fallback.
 - After a platform scale-down or credential-release the process **parks forever** in
-  `while True: time.sleep(30)` (`api/keywords.py:583-585`, `:619-621`), relying entirely on external
+  `while True: time.sleep(30)` (`api/keywords.py:619-621`, `:619-621`), relying entirely on external
   pod deletion.
-- `api/keywords.py:78` runs `BuiltIn().import_resource("./robots/init_fb_worker.robot")` at import
+- `api/keywords.py:79` runs `BuiltIn().import_resource("./robots/init_fb_worker.robot")` at import
   time — a hard CWD dependency that breaks any non-Robot import.
 - `grpcUnavailableCount`-style escalation does not exist here; a dead AKST just means the 30 s idle
   sleep repeats.
 - Duplicated definitions with divergent semantics: `stop_heartbeat_event` three times
-  (`api/keywords.py:97`, `utils/response_utils.py:181`, imported at `FBCore.py:58`), `executeTearDown`
-  twice (`FBCore.py:390-408` returns a bool, `api/decorators.py:138-148` returns `None`).
+  (`api/keywords.py:109`, `utils/response_utils.py:180`, imported at `FBCore.py:78`), `executeTearDown`
+  twice (`FBCore.py:421-439` returns a bool, `api/decorators.py:138-148` returns `None`).
 - `FBCore.py:289` increments `builtins.requests_processed` (typo, never read) rather than
   `request_processed`, which is bumped at `:299`.
 
@@ -204,7 +206,7 @@ with a `status` attribute), `error_count` (emitted on every completion, value 0 
 - `FBCore.py:74-75` — the three task handlers and the `TASK_QUEUE` switch
 - `FBCore.py:86-101` — `get_task_filters`, the entire affinity mechanism
 - `FBCore.py:240-252` — `transform_request_payload`, every envelope field it reads
-- `api/keywords.py:629-691` — the AKST poll iteration (probe → fetch → 30 s idle sleep)
+- `api/keywords.py:665-727` — the AKST poll iteration (probe → fetch → 30 s idle sleep)
 - `utils/message_utils.py:143-195` — the two `TaskComplete` shapes (Kafka and AKST)
 - `utils/worker_shutdown.py:32-114` + `scripts/preStop.sh` — the flag-file shutdown protocol
 
